@@ -1,35 +1,35 @@
-# آزمایش مرجع مصرف موتور رسانه
+# Reference resource measurements
 
-## نمونهٔ محلی سرویس Classroom
+[فارسی](README.fa.md)
 
-باینری Release با Rust 1.101.0 روی Windows 11 اجرا شد. با درخواست‌های HTTP روی loopback، ۱۹ نشست مهمان و یک نشست مدرس وارد یک کلاس شدند. برنامه درخواست نفر اضافه را با 409 پاسخ داد، شمار دانشجویان ۱۹ بود و وضعیت هر دانشجو در چند نوبت خوانده شد. حافظهٔ مقیم فرایند پیش از سناریو **۸٫۹۵ MiB** و پس از آن **۹٫۵۱ MiB** بود. این دو نمونه اوج مصرف را ثبت نمی‌کنند و شامل فرایند مرورگر، صدا و تصویر، TLS و سیستم‌عامل نیستند. آزمایش رسانهٔ مرجع پایین مستقل از این اندازه‌گیری است.
+## Classroom service
 
-## آزمایش موتور رسانه
+The Rust 1.101.0 release binary ran on Windows 11. HTTP requests over loopback admitted 19 guest sessions and one teacher to a room. One additional guest received HTTP 409. The test observed 19 guests and repeatedly queried their state. The process working set was **8.95 MiB** before the scenario and **9.51 MiB** afterward. Those two samples give no peak measurement. They exclude browsers, media, TLS and host overhead.
 
-LiveKit 1.14.1 و LiveKit CLI 3.0.2 روی یک ماشین Windows 11 با ۶ پردازندهٔ منطقی اجرا شدند. سیگنالینگ و UDP روی loopback بودند و رسانه شبیه‌سازی شد. TLS، TURN، پایگاه داده و مرورگر در این سنجش دخیل نبودند. نمونه‌گیری با فاصلهٔ حدود یک ثانیه در بخشی از هر آزمون انجام شد.
+## Standalone media reference
 
-| حالت | اتصال‌ها | مدت سناریو | تعداد نمونه | اوج حافظهٔ مقیم | بیشترین حافظهٔ خصوصی |
+LiveKit 1.14.1 and LiveKit CLI 3.0.2 ran on one Windows 11 host with six logical processors. Signaling and UDP used loopback and the media was synthetic. The scope excludes TLS, TURN, databases and browsers. Samples were collected about once per second during part of each run.
+
+| Scenario | Connections | Duration | Samples | Peak sampled working set | Peak private memory |
 |---|---:|---:|---:|---:|---:|
-| آماده‌به‌کار | ۰ | پیش از بار | ۱ | ۳۷٫۴ MiB | ۶۵٫۳ MiB |
-| ارائه | ۱ فرستنده + ۱۹ گیرنده | ۴۰ ثانیه | ۱۵ | ۹۵٫۵ MiB | ۱۱۹٫۱ MiB |
-| تعاملی | ۴ فرستنده + ۱۶ گیرنده | ۴۵ ثانیه | ۲۵ | ۱۳۵٫۷ MiB | ۱۵۸٫۱ MiB |
+| Idle | 0 | Before load | 1 | 37.4 MiB | 65.3 MiB |
+| Lecture | 1 publisher + 19 viewers | 40 s | 15 | 95.5 MiB | 119.1 MiB |
+| Interactive | 4 publishers + 16 viewers | 45 s | 25 | 135.7 MiB | 158.1 MiB |
 
-در حالت ارائه ۳۸ اشتراک صوت و تصویر از ۳۸ مورد و در حالت تعاملی ۱۲۸ اشتراک از ۱۲۸ مورد برقرار شد. نرخ دریافت جمعی که CLI برای گیرنده‌های آزمایشی گزارش کرد به‌ترتیب ۳۸٫۷ و ۴۴٫۰ Mbps بود. در این محیط محلی افت بسته گزارش نشد. [دادهٔ خام ارائه](samples/lecture.csv) · [دادهٔ خام تعاملی](samples/interactive.csv)
+The CLI reported 38 of 38 successful subscriptions in lecture mode and 128 of 128 in interactive mode, with aggregate receive rates of 38.7 and 44.0 Mbps. The loopback runs reported zero packet loss. [Lecture samples](samples/lecture.csv) · [Interactive samples](samples/interactive.csv)
 
-## اجرای دوباره
+## Reproduce
 
-فایل‌های رسمی را در یک پوشهٔ محلی مطابق ساختار زیر قرار بده و SHA-256 را با متادیتای همان انتشار تطبیق بده.
+Download the release binaries, validate SHA-256 against their release metadata and place them at the following relative paths under a tools directory.
 
-- `livekit/livekit-server.exe` از [LiveKit v1.14.1](https://github.com/livekit/livekit/releases/tag/v1.14.1)
-- `livekit-cli/lk.exe` از [LiveKit CLI v3.0.2](https://github.com/livekit/livekit-cli/releases/tag/v3.0.2)
+- `livekit/livekit-server.exe` from [LiveKit v1.14.1](https://github.com/livekit/livekit/releases/tag/v1.14.1).
+- `livekit-cli/lk.exe` from [LiveKit CLI v3.0.2](https://github.com/livekit/livekit-cli/releases/tag/v3.0.2).
 
-از ریشهٔ پروژه در PowerShell 7.4 یا بالاتر اجرا کن. پورت‌های محلی 17880 و 17882 باید آزاد باشند.
+From the repository root in PowerShell 7.4 or later, with local ports 17880 and 17882 free, run the following.
 
 ```powershell
 .\bench\run.ps1 -ToolsDirectory 'C:\path\to\binaries' -Scenario lecture -Seconds 40
 .\bench\run.ps1 -ToolsDirectory 'C:\path\to\binaries' -Scenario interactive -Seconds 45
 ```
 
-اسکریپت پس از پایان هر اجرا، فرایندهای آزمایش را می‌بندد و مسیر گزارش و CSV موقت را نمایش می‌دهد. یک اجرای تأییدی ۲۰ ثانیه‌ای با همین اسکریپت، اوج نمونهٔ ۹۴٫۹ MiB و ۳۸ اشتراک موفق گزارش کرد.
-
-آزمون مصرف کل محصول روی لینوکس، اتصال از شبکه‌های بیرونی و پایداری در کلاس دو ساعته در برنامهٔ توسعه است. [مستند آزمایش بار LiveKit](https://docs.livekit.io/transport/self-hosting/benchmark/)
+The script closes its test processes and prints the report and CSV paths. A 20-second verification run recorded a 94.9 MiB peak sample and 38 successful subscriptions. Full-product Linux measurements, external networking and a two-hour session are planned. [LiveKit benchmarking guide](https://docs.livekit.io/transport/self-hosting/benchmark/)
