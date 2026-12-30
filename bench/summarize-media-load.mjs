@@ -44,12 +44,15 @@ function processStats(prefix) {
 }
 
 function hostCpuPercent() {
+  // The CSV stores milliseconds. Rounding both cumulative counters can add
+  // one millisecond to the busy delta when a sampling interval has no idle time.
+  const usage = (current, previous) => Math.min(100, 100 *
+    (current.hostBusyMs - previous.hostBusyMs) / (current.hostTotalMs - previous.hostTotalMs));
   const intervals = series.slice(1).map((sample, index) => {
-    const previous = series[index];
-    return 100 * (sample.hostBusyMs - previous.hostBusyMs) / (sample.hostTotalMs - previous.hostTotalMs);
+    return usage(sample, series[index]);
   });
   return {
-    mean: round(100 * (last.hostBusyMs - first.hostBusyMs) / (last.hostTotalMs - first.hostTotalMs)),
+    mean: round(usage(last, first)),
     p95: round(percentile(intervals, 0.95)),
     peak: round(Math.max(...intervals)),
   };
@@ -96,6 +99,7 @@ const summary = {
   logicalProcessors: Number(process.env.CLASSROOM_LOAD_PROCESSORS) || null,
   teachers: 1,
   guests: report.guestCount,
+  guestJoinBatch: report.joinBatch,
   measuredSeconds: round(elapsedMs / 1000),
   samples: series.length,
   guestConnectionMsFromJoin: {
