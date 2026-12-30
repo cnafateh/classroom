@@ -2,7 +2,8 @@
   "name": "classroom-browser-tests",
   "private": true,
   "scripts": {
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:media": "playwright test --config playwright.media.config.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1"
