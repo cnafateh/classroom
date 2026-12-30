@@ -2,7 +2,7 @@
 
 An independent, open-source project for running small online classes on one modest server. The working name is Classroom. The Persian-first local web prototype implements room admission, teacher controls, question turns and chat.
 
-[سند اولیهٔ محصول، فیچرها و معماری](docs/overview.fa.md) · [پرامپت جامع توسعه](docs/PROJECT-PROMPT.fa.md) · [Reference measurements](bench/README.md)
+[سند اولیهٔ محصول، فیچرها و معماری](docs/overview.fa.md) · [پرامپت جامع توسعه](docs/PROJECT-PROMPT.fa.md) · [راهنمای اجرای محلی](docs/local.fa.md) · [Reference measurements](bench/README.md)
 
 ## What works today
 
