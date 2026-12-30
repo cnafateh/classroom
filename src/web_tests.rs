@@ -327,3 +327,48 @@ fn storage_enforces_teacher_ownership_and_uniqueness() {
     );
     assert!(storage::classes(&db, other).unwrap().is_empty());
 }
+
+#[tokio::test]
+async fn media_sdk_negotiates_precompressed_and_identity_responses() {
+    let server = fixture().await;
+    for (accept, status, compressed) in [
+        ("gzip, deflate, br", StatusCode::OK, true),
+        ("*;q=1", StatusCode::OK, true),
+        ("gzip;q=0, *", StatusCode::OK, false),
+        ("gzip;q=0.2, identity", StatusCode::OK, false),
+        ("br", StatusCode::OK, false),
+        ("identity;q=0", StatusCode::NOT_ACCEPTABLE, false),
+    ] {
+        let request = Request::builder()
+            .uri("/vendor/livekit-client-2.26.3.js")
+            .header(header::HOST, "127.0.0.1:3100")
+            .header(header::ACCEPT_ENCODING, accept)
+            .body(Body::empty())
+            .unwrap();
+        let response = server.clone().oneshot(request).await.unwrap();
+        assert_eq!(response.status(), status, "{accept}");
+        assert_eq!(response.headers()[header::VARY], "Accept-Encoding");
+        if status != StatusCode::OK {
+            continue;
+        }
+        assert_eq!(
+            response.headers()[header::CONTENT_TYPE],
+            "text/javascript; charset=utf-8"
+        );
+        let encoding = response
+            .headers()
+            .get(header::CONTENT_ENCODING)
+            .and_then(|value| value.to_str().ok());
+        assert_eq!(encoding, compressed.then_some("gzip"), "{accept}");
+        let bytes = to_bytes(response.into_body(), 1_000_000).await.unwrap();
+        if compressed {
+            assert!(bytes.starts_with(&[0x1f, 0x8b]));
+            assert!(bytes.len() < 250_000);
+        } else {
+            assert_eq!(
+                bytes.as_ref(),
+                include_bytes!("../web/vendor/livekit-client-2.26.3.js")
+            );
+        }
+    }
+}
