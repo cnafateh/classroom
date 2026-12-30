@@ -13,11 +13,19 @@ use axum::{
     response::{Html, IntoResponse, Response},
     routing::{get, post},
 };
-use classroom_core::{Room, StudentId, TeacherId};
+use classroom_core::{Media, Participant, Room, StudentId, TeacherId};
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 
-use crate::{auth, storage};
+use crate::{
+    auth,
+    media::{self, MediaService},
+    storage,
+};
+
+#[path = "web_media.rs"]
+mod media_routes;
+use media_routes::{expire_media_guests, media_microphone, media_ticket, synchronize_media};
 
 #[cfg(test)]
 #[path = "web_tests.rs"]
@@ -33,6 +41,7 @@ pub struct Config {
     origin: String,
     authority: String,
     secure: bool,
+    media: Option<MediaService>,
 }
 
 impl Config {
@@ -46,7 +55,9 @@ impl Config {
             Ok("true") => true,
             _ => return Err("CLASSROOM_ALLOW_LOCAL_HTTP must be true or false".into()),
         };
-        Self::new(bind, origin, allow_local_http)
+        let mut config = Self::new(bind, origin, allow_local_http)?;
+        config.media = MediaService::from_env(config.secure)?;
+        Ok(config)
     }
 
     fn new(
@@ -79,6 +90,7 @@ impl Config {
             origin,
             authority,
             secure,
+            media: None,
         })
     }
 
@@ -119,6 +131,7 @@ struct App {
     data: Arc<Mutex<Data>>,
     dummy_hash: Arc<str>,
     login_slots: Arc<tokio::sync::Semaphore>,
+    media_operations: Arc<tokio::sync::Mutex<()>>,
 }
 
 struct Data {
@@ -134,12 +147,14 @@ struct Guest {
     id: StudentId,
     room: i64,
     expires: Instant,
+    in_media: bool,
 }
 
 struct LiveRoom {
     room: Room,
     ever_started: bool,
     generation: Option<String>,
+    media_opened: bool,
     chat: VecDeque<Message>,
 }
 
@@ -208,6 +223,7 @@ impl Data {
             }
             if let Some(live) = self.rooms.get_mut(&guest.room) {
                 match live.room.active_session() {
+                    Some(_) if guest.in_media => return true,
                     Some(session) => {
                         let _ = live.room.leave(session, guest.id);
                     }
@@ -236,6 +252,7 @@ impl Data {
             room: Room::new(class.id as u64, TeacherId(class.teacher as u64)),
             ever_started: false,
             generation: None,
+            media_opened: false,
             chat: VecDeque::new(),
         })
     }
@@ -289,7 +306,9 @@ async fn protect(State(app): State<App>, request: Request, next: Next) -> Respon
 
     let mut response = next.run(request).await;
     let headers = response.headers_mut();
-    headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    headers
+        .entry(header::CACHE_CONTROL)
+        .or_insert(HeaderValue::from_static("no-store"));
     headers.insert(
         header::X_CONTENT_TYPE_OPTIONS,
         HeaderValue::from_static("nosniff"),
@@ -298,9 +317,17 @@ async fn protect(State(app): State<App>, request: Request, next: Next) -> Respon
         header::REFERRER_POLICY,
         HeaderValue::from_static("no-referrer"),
     );
-    headers.insert(header::CONTENT_SECURITY_POLICY, HeaderValue::from_static(
-        "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
-    ));
+    let mut policy = String::from(
+        "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; connect-src 'self'",
+    );
+    if let Some(media) = &app.config.media {
+        let (ws, http) = media.connect_origins();
+        policy.push_str(&format!(" {ws} {http}"));
+    }
+    headers.insert(
+        header::CONTENT_SECURITY_POLICY,
+        HeaderValue::from_str(&policy).expect("validated media origins"),
+    );
     headers.insert(
         header::HeaderName::from_static("permissions-policy"),
         HeaderValue::from_static("camera=(self), microphone=(self), geolocation=()"),
@@ -453,12 +480,14 @@ async fn join(
             classroom_core::Error::Full => ApiError(StatusCode::CONFLICT, "room_full"),
             _ => bad(),
         })?;
+    let in_media = data.guests.get(&token).is_some_and(|guest| guest.in_media);
     data.guests.insert(
         token.clone(),
         Guest {
             id,
             room: class.id,
             expires: Instant::now() + GUEST_TTL,
+            in_media,
         },
     );
     let headers = session_cookie(
@@ -490,6 +519,7 @@ struct View<'a> {
     speaking: bool,
     speaker: Option<u64>,
     generation: Option<&'a str>,
+    media_enabled: bool,
     chat: Vec<&'a Message>,
 }
 
@@ -569,6 +599,7 @@ async fn view(
         } else {
             None
         },
+        media_enabled: app.config.media.is_some(),
         chat: if visible {
             live.map(|live| live.chat.iter().collect())
                 .unwrap_or_default()
@@ -606,12 +637,32 @@ async fn act(
     headers: HeaderMap,
     Json(command): Json<Command>,
 ) -> ResultApi<StatusCode> {
+    if app.config.media.is_none() {
+        return apply_command(&app, &slug, &headers, command);
+    }
+    // Once an SFU command is sent, finishing the app-side transition must not
+    // depend on the browser keeping its HTTP request open.
+    tokio::spawn(async move {
+        let _operation = app.media_operations.lock().await;
+        synchronize_media(&app, &slug, &headers, &command).await?;
+        apply_command(&app, &slug, &headers, command)
+    })
+    .await
+    .map_err(|_| internal())?
+}
+
+fn apply_command(
+    app: &App,
+    slug: &str,
+    headers: &HeaderMap,
+    command: Command,
+) -> ResultApi<StatusCode> {
     let Command { generation, action } = command;
     let mut data = app.data()?;
-    let class = storage::class(&data.db, &slug)?.ok_or_else(missing)?;
-    let signed_in = data.teacher(&headers).ok();
+    let class = storage::class(&data.db, slug)?.ok_or_else(missing)?;
+    let signed_in = data.teacher(headers).ok();
     let host = signed_in == Some(class.teacher);
-    let student = guest(&mut data, &headers, class.id);
+    let student = guest(&mut data, headers, class.id);
     if !host && student.is_none() {
         return Err(if signed_in.is_some() {
             forbidden()
@@ -641,7 +692,7 @@ async fn act(
         } else {
             let _ = room.room.cancel_wait(id);
         }
-        if let Some(token) = cookie(&headers, "guest") {
+        if let Some(token) = cookie(headers, "guest") {
             data.guests.remove(token);
         }
         return Ok(StatusCode::NO_CONTENT);
@@ -660,6 +711,7 @@ async fn act(
             room.chat.clear();
             room.room.end(teacher, session).map_err(|_| internal())?;
             room.generation = None;
+            room.media_opened = false;
             Ok(())
         }
         Action::Raise if !host => room
@@ -718,7 +770,11 @@ pub fn app(config: Config, db: Connection) -> Result<Router, Box<dyn std::error:
         })),
         dummy_hash: dummy_hash.into(),
         login_slots: Arc::new(tokio::sync::Semaphore::new(2)),
+        media_operations: Arc::new(tokio::sync::Mutex::new(())),
     };
+    if state.config.media.is_some() {
+        tokio::spawn(expire_media_guests(state.clone()));
+    }
     async fn page() -> Html<&'static str> {
         Html(include_str!("../web/index.html"))
     }
@@ -731,6 +787,27 @@ pub fn app(config: Config, db: Connection) -> Result<Router, Box<dyn std::error:
                 (
                     [(header::CONTENT_TYPE, "text/javascript; charset=utf-8")],
                     include_str!("../web/app.js"),
+                )
+            }),
+        )
+        .route(
+            "/media.js",
+            get(|| async {
+                (
+                    [(header::CONTENT_TYPE, "text/javascript; charset=utf-8")],
+                    include_str!("../web/media.js"),
+                )
+            }),
+        )
+        .route(
+            "/vendor/livekit-client-2.26.3.js",
+            get(|| async {
+                (
+                    [
+                        (header::CONTENT_TYPE, "text/javascript; charset=utf-8"),
+                        (header::CACHE_CONTROL, "public, max-age=31536000, immutable"),
+                    ],
+                    &include_bytes!("../web/vendor/livekit-client-2.26.3.js")[..],
                 )
             }),
         )
@@ -759,6 +836,11 @@ pub fn app(config: Config, db: Connection) -> Result<Router, Box<dyn std::error:
         .route("/api/classes/{slug}", get(view))
         .route("/api/classes/{slug}/join", post(join))
         .route("/api/classes/{slug}/action", post(act))
+        .route("/api/classes/{slug}/media", post(media_ticket))
+        .route(
+            "/api/classes/{slug}/media/microphone",
+            post(media_microphone),
+        )
         .layer(DefaultBodyLimit::max(8192))
         .layer(middleware::from_fn_with_state(state.clone(), protect))
         .with_state(state))

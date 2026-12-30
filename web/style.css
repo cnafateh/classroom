@@ -50,6 +50,21 @@ button:disabled { opacity: .6; cursor: wait; }
 .list .person { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem; }
 .person bdi { min-inline-size: 0; }
 .chat { max-block-size: 15rem; overflow: auto; }
+#hint:empty { display: none; }
+#lesson-media { margin-block-end: 1rem; }
+.media-previews { display: grid; gap: .75rem; }
+.media-previews figure { margin: 0 0 .75rem; }
+.media-previews video {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  background: #1c2825;
+  border-radius: .75rem;
+}
+#media-preview-camera video { max-inline-size: 18rem; }
+.media-previews figcaption { margin-block-start: .25rem; color: #3f5750; }
+.media-controls button[aria-pressed="true"] { background: #dbeee4; }
 .feedback:not(:empty) {
   position: sticky;
   z-index: 1;
