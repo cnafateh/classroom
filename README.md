@@ -2,7 +2,7 @@
 
 An independent, open-source project for running small online classes on one modest server. The working name is Classroom. The current deliverable is a Rust library for classroom policy and a repeatable reference experiment for media costs.
 
-[سند اولیهٔ محصول، فیچرها و معماری](docs/overview.fa.md) · [Reference measurements](bench/README.md)
+[سند اولیهٔ محصول، فیچرها و معماری](docs/overview.fa.md) · [پرامپت جامع توسعه](docs/PROJECT-PROMPT.fa.md) · [Reference measurements](bench/README.md)
 
 ## What works today
 
