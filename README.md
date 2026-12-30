@@ -1,36 +1,39 @@
 # Classroom
 
-An independent, open-source project for running small online classes on one modest server. The working name is Classroom. The Persian-first local web prototype implements room admission, teacher controls, question turns and chat.
+[فارسی](README.fa.md) · [Build and test status](https://github.com/cnafateh/classroom/actions/workflows/checks.yml)
 
-[سند اولیهٔ محصول، فیچرها و معماری](docs/overview.fa.md) · [پرامپت جامع توسعه](docs/PROJECT-PROMPT.fa.md) · [راهنمای اجرای محلی](docs/local.fa.md) · [Reference measurements](bench/README.md)
+Classroom is a Persian-first, open-source prototype for running small online classes on one server. The Rust service stores teacher accounts and class links in SQLite. Students join from a browser with a display name.
 
-## What works today
+## Start with Docker
 
-- One assigned teacher can start and end a session. A guest supplies a display name and waits for the teacher, or joins a live session.
-- The maximum is 20 participants, including the teacher. A guest can request a turn without duplicate queue entries.
-- Only the assigned teacher can grant a guest audio publishing permission. The guest chooses whether to enable their mic.
-- Ending a session clears its queue and grants. Commands scoped to a previous session or another room are rejected.
-
-## اجرای محلی
-
-Rust 1.101.0 و Cargo را نصب کن. در لینوکس ابزار ساخت C برای SQLite لازم است. برای Windows x64 از Rust با هدف GNU و MinGW-w64 binutils روی PATH استفاده کن و در PowerShell 7.4 یا بالاتر، SQLite را آماده کن.
-
-```powershell
-.\bench\setup-sqlite-windows.ps1
-```
+Copy the environment template to `.env` (`cp .env.example .env` on Linux or `Copy-Item .env.example .env` in PowerShell). Choose a free host port and matching origin if port 3100 is in use. Then run these commands from the repository root.
 
 ```sh
-cargo test --locked
-cargo run --locked -- add-teacher teacher
-cargo run --locked -- serve
+docker compose up --build -d --wait
+docker compose exec classroom /usr/local/bin/classroom add-teacher teacher
 ```
 
-مرورگر را روی [نشانی محلی](http://127.0.0.1:3100/) باز کن. با استاد وارد شو، کلاس بساز و لینک را در یک مرورگر خصوصی باز کن تا مسیر دانشجو را ببینی. حساب و عنوان کلاس در SQLite ذخیره می‌شوند. نشست‌ها، گفت‌وگو و صف صحبت پس از راه‌اندازی دوبارهٔ سرویس از نو شروع می‌شوند. ارتباط صوت و تصویر و آزمون استقرار اینترنتی در مراحل بعدی هستند. [پرامپت توسعه](docs/PROJECT-PROMPT.fa.md)
+Open [http://127.0.0.1:3100/](http://127.0.0.1:3100/), sign in, and create a class. Open its invitation link in a private window to join as a guest. The guest waits on that page until the teacher starts the session.
 
-## Why measure
+[Docker configuration, image download and operations](docs/docker.md) · [Run without Docker](docs/local.md)
 
-On a separate Windows loopback experiment, a reference SFU alone used a peak sampled working set of 95.5 MiB for one publisher and 19 viewers. With four publishers and 16 viewers it reached 135.7 MiB. These are measurements of LiveKit, not the memory usage of this Rust library or a full deployment. The raw samples and the protocol are in [bench](bench/README.md).
+## Current features
 
-## License
+- A reusable link and one authenticated teacher per class.
+- Guest entry with a display name and a limit of 20 participants, including the teacher.
+- Session chat, a speaking queue, and controls for ending a turn, removing a guest and ending the session.
+- A responsive Persian interface with the bundled Vazirmatn font.
 
-[Apache-2.0](LICENSE). The repository contains original classroom logic. External reference tools are separate downloads under their own licenses.
+Audio, video and screen sharing are planned. Granting a turn updates classroom state. Accounts and class links survive a restart. Active logins, participants and chat are held in memory and reset on restart.
+
+## Develop and contribute
+
+```sh
+cargo fmt --check
+cargo clippy --locked --all-targets -- -D warnings
+cargo test --locked
+```
+
+[Contributing](CONTRIBUTING.md) · [Product brief](docs/overview.md) · [Development prompt](docs/PROJECT-PROMPT.md) · [Security controls](docs/security.md) · [Reference measurements](bench/README.md)
+
+Classroom is licensed under [Apache-2.0](LICENSE). The bundled font has a [separate license](THIRD_PARTY_NOTICES.md). Report vulnerabilities via the [security policy](SECURITY.md).

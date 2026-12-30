@@ -1,0 +1,17 @@
+# Classroom development prompt
+
+[فارسی](PROJECT-PROMPT.fa.md) · [Product brief](overview.md)
+
+Build Classroom as an independent, open-source application. A teacher should run a two-hour class for up to 19 guests from a personal server. Guests join a link with a display name. The teacher signs in and controls the session. Prioritize Persian and keep copy, direction and date formatting separate from policy so English can be added. Measure what larger installs can support.
+
+Work locally in the Classroom repository. For each stage, verify official documentation and project measurements, record the decision and acceptance tests, and commit on a topic branch. Preserve merge history when publishing to `cnafateh/classroom`. Use synthetic data and example configuration.
+
+1. **Map the three roles.** Walk through student, teacher and operator tasks, including waiting, capacity, permissions, reconnects and service errors. Compare official documentation for at least three established products. Use concise Persian copy, strong contrast, keyboard focus and screen-reader feedback.
+2. **Build the class service.** Use Rust, SQLite migrations, teacher authentication and server-side guest identities. Enforce ownership and isolate class generations. Test role permissions, concurrent operations, the participant cap, leave and session invalidation.
+3. **Connect the Persian browser interface.** Deliver sign-in, waiting, the lesson, moderation and operator instructions. Keep presentation and audio controls easy to find. Admit guests in the same page once an open session starts. Enforce publishing capabilities server-side.
+4. **Integrate media through a narrow adapter.** Test teacher mic and screen share, receiving media and short-lived speaker grants from both browsers through the SFU. Reconnect with valid identity and role. Compare Rust media candidates to the reference under equal workloads and record memory, quality, compatibility and maintenance cost.
+5. **Verify security at each stage.** Record the ASVS control, implementation and evidence. Address authentication, authorization, cookie handling, Origin and CSRF, validation, input limits, login caps, redaction and event logging. Use reviewed Argon2id parameters, parameterized queries and maintained TLS and token libraries. [OWASP ASVS](https://asvs.owasp.org/) · [OWASP Top 10:2025](https://top10.owasp.org/2025/) · [Password storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)
+6. **Package and measure one host.** Document TLS, media ports, health, logs, backup, restore and upgrades. Test with 1–2 vCPUs and 1 GiB host RAM, with 256 MiB as the provisional app-and-media budget. Use a separate load generator, include mobile and impaired networks, and run for two hours. Revisit separation of application, media and state when measurements show the need.
+7. **Publish with evidence.** Release a labeled version with Persian and English documentation, licenses, contribution and vulnerability guides, locks, pinned CI dependencies, and repeatable build and test commands. Defer recording, mobile apps, payment and LMS features. [Secure use of GitHub Actions](https://docs.github.com/en/actions/reference/security/secure-use) · [WCAG 2.2](https://www.w3.org/TR/WCAG22/)
+
+For each delivery, exercise the user journey, record results and limits, and report the branch, commit and publication status. Use an installation separate from any existing classroom system. [Benchmark data](../bench/README.md)
