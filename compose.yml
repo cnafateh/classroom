@@ -1,0 +1,33 @@
+services:
+  classroom:
+    image: ${CLASSROOM_IMAGE:-classroom:local}
+    build:
+      context: .
+    init: true
+    restart: unless-stopped
+    environment:
+      CLASSROOM_BIND: 0.0.0.0:${CLASSROOM_INTERNAL_PORT:-3100}
+      CLASSROOM_ORIGIN: ${CLASSROOM_ORIGIN:?Set CLASSROOM_ORIGIN in .env}
+      CLASSROOM_ALLOW_LOCAL_HTTP: ${CLASSROOM_ALLOW_LOCAL_HTTP:-false}
+      CLASSROOM_DB: ${CLASSROOM_DB:-/data/classroom.db}
+    ports:
+      - "${CLASSROOM_HOST_IP:-127.0.0.1}:${CLASSROOM_HOST_PORT:-3100}:${CLASSROOM_INTERNAL_PORT:-3100}"
+    volumes:
+      - classroom-data:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, /usr/local/bin/classroom, healthcheck]
+      interval: 10s
+      timeout: 4s
+      start_period: 10s
+      retries: 4
+    logging:
+      driver: json-file
+      options:
+        max-size: ${CLASSROOM_LOG_MAX_SIZE:-5m}
+        max-file: "${CLASSROOM_LOG_MAX_FILES:-3}"
+
+volumes:
+  classroom-data:

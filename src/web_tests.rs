@@ -17,7 +17,7 @@ async fn fixture() -> Router {
     let password = auth::hash_password(PASSWORD).unwrap();
     storage::add_teacher(&db, "teacher-a", &password).unwrap();
     storage::add_teacher(&db, "teacher-b", &password).unwrap();
-    let config = Config::new("127.0.0.1:3100".parse().unwrap(), ORIGIN.into()).unwrap();
+    let config = Config::new("127.0.0.1:3100".parse().unwrap(), ORIGIN.into(), false).unwrap();
     app(config, db).unwrap()
 }
 

@@ -44,9 +44,10 @@ async fn main() -> Result<(), Box<dyn Error>> {
             eprintln!("Classroom listening on {}", listener.local_addr()?);
             axum::serve(listener, router).await?;
         }
+        [command] if command == "healthcheck" => web::Config::from_env()?.probe()?,
         _ => {
             return Err(
-                "Usage: classroom-core serve | add-teacher USERNAME [--password-stdin]".into(),
+                "Usage: classroom-core serve | healthcheck | add-teacher USERNAME [--password-stdin]".into(),
             );
         }
     }

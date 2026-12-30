@@ -41,18 +41,32 @@ impl Config {
             .unwrap_or_else(|_| "127.0.0.1:3100".into())
             .parse()?;
         let origin = std::env::var("CLASSROOM_ORIGIN").unwrap_or_else(|_| format!("http://{bind}"));
-        Self::new(bind, origin)
+        let allow_local_http = match std::env::var("CLASSROOM_ALLOW_LOCAL_HTTP").as_deref() {
+            Err(std::env::VarError::NotPresent) | Ok("false") => false,
+            Ok("true") => true,
+            _ => return Err("CLASSROOM_ALLOW_LOCAL_HTTP must be true or false".into()),
+        };
+        Self::new(bind, origin, allow_local_http)
     }
 
-    fn new(bind: SocketAddr, origin: String) -> Result<Self, Box<dyn std::error::Error>> {
+    fn new(
+        bind: SocketAddr,
+        origin: String,
+        allow_local_http: bool,
+    ) -> Result<Self, Box<dyn std::error::Error>> {
         let uri: Uri = origin.parse()?;
         let authority = uri
             .authority()
             .ok_or("Expected an origin with host")?
             .to_string();
+        let loopback_origin = authority
+            .parse::<SocketAddr>()
+            .is_ok_and(|address| address.ip().is_loopback() && address.port() != 0);
         let secure = match uri.scheme_str() {
             Some("https") => true,
-            Some("http") if bind.ip().is_loopback() && authority == bind.to_string() => false,
+            Some("http") if loopback_origin && (bind.ip().is_loopback() || allow_local_http) => {
+                false
+            }
             _ => return Err("Use HTTPS or an exact loopback address for local HTTP".into()),
         };
         if origin != format!("{}://{authority}", uri.scheme_str().unwrap())
@@ -66,6 +80,36 @@ impl Config {
             authority,
             secure,
         })
+    }
+
+    pub fn probe(&self) -> std::io::Result<()> {
+        use std::io::{BufRead, BufReader, Read, Write};
+        use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, TcpStream};
+
+        let address = match self.bind.ip() {
+            IpAddr::V4(ip) if ip.is_unspecified() => {
+                SocketAddr::new(Ipv4Addr::LOCALHOST.into(), self.bind.port())
+            }
+            IpAddr::V6(ip) if ip.is_unspecified() => {
+                SocketAddr::new(Ipv6Addr::LOCALHOST.into(), self.bind.port())
+            }
+            _ => self.bind,
+        };
+        let timeout = Duration::from_secs(2);
+        let mut stream = TcpStream::connect_timeout(&address, timeout)?;
+        stream.set_read_timeout(Some(timeout))?;
+        stream.set_write_timeout(Some(timeout))?;
+        write!(
+            stream,
+            "GET /healthz HTTP/1.1\r\nHost: {}\r\nConnection: close\r\n\r\n",
+            self.authority
+        )?;
+        let mut status = String::new();
+        BufReader::new(stream).take(80).read_line(&mut status)?;
+        if status.split_whitespace().nth(1) != Some("204") {
+            return Err(std::io::Error::other("Classroom is not ready"));
+        }
+        Ok(())
     }
 }
 
