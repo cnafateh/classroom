@@ -15,7 +15,7 @@ docker compose exec classroom /usr/local/bin/classroom add-teacher teacher
 
 Open [http://127.0.0.1:3100/](http://127.0.0.1:3100/), sign in, and create a class. Open its invitation link in a private window to join as a guest. The guest waits on that page until the teacher starts the session.
 
-[Docker configuration, image download and operations](docs/docker.md) · [Run without Docker](docs/local.md)
+[Docker configuration, image download and operations](docs/docker.md) · [Run without Docker](docs/local.md) · [Enable audio, video and sharing](docs/media.md)
 
 ## Current features
 
@@ -24,7 +24,7 @@ Open [http://127.0.0.1:3100/](http://127.0.0.1:3100/), sign in, and create a cla
 - Session chat, a speaking queue, and controls for ending a turn, removing a guest and ending the session.
 - A responsive Persian interface with the bundled Vazirmatn font.
 
-Audio, video and screen sharing are planned. Granting a turn updates classroom state. Accounts and class links survive a restart. Active logins, participants and chat are held in memory and reset on restart.
+The optional LiveKit setup enables teacher audio, camera and screen sharing. Listening guests can publish microphone audio after the teacher grants a turn. Accounts and class links survive a restart. Active logins, participants and chat are held in memory and reset on restart.
 
 ## Develop and contribute
 

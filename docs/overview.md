@@ -78,4 +78,4 @@ Test idle, 20-person audio, teacher audio with screen share, multiple publishers
 | 4. Single-host tests | Compare engines under equal conditions, run a 20-person class for two hours, and publish test inputs and outputs. |
 | 5. Trial release | Public tagged version with repeatable setup, dependency notices, bilingual documentation and verified recovery. |
 
-**Current status** Teacher sign-in, persistent teacher and class data, guest access, waiting, lifecycle, chat, turn-taking and a Docker image are implemented. Media integration and a two-browser audio test remain development work. [Local role walkthrough](local.md) · [Docker setup](docker.md)
+**Current status** Teacher sign-in, persistent teacher and class data, guest access, waiting, lifecycle, chat, turn-taking and a Docker image are implemented. An optional LiveKit setup adds microphone, camera, screen sharing and a two-browser WebRTC verification. See the [media guide](media.md). [Local role walkthrough](local.md) · [Docker setup](docker.md)
