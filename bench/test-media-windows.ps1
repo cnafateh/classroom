@@ -8,7 +8,14 @@ param(
     [ValidateRange(1024,65533)]
     [int]$ClassroomPort = 3120,
     [ValidateRange(1024,65533)]
-    [int]$MediaPort = 17880
+    [int]$MediaPort = 17880,
+    [ValidateRange(0,900)]
+    [int]$LoadSeconds = 0,
+    [ValidateRange(1,19)]
+    [int]$LoadGuests = 19,
+    [ValidateRange(1,19)]
+    [int]$LoadJoinBatch = 5,
+    [IPAddress]$MediaNodeIp = [IPAddress]::Loopback
 )
 
 $ErrorActionPreference = 'Stop'
@@ -16,6 +23,19 @@ $kit = (Resolve-Path -LiteralPath $LiveKitServer).Path
 if ($BrowserExecutable) { $BrowserExecutable = (Resolve-Path -LiteralPath $BrowserExecutable).Path }
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $portList = @($ClassroomPort, $MediaPort, ($MediaPort + 1))
+$loopbackIce = [IPAddress]::IsLoopback($MediaNodeIp)
+if (!$loopbackIce -and !(Get-NetIPAddress -IPAddress $MediaNodeIp.ToString() -ErrorAction SilentlyContinue)) {
+    throw 'The ICE address must belong to this test host.'
+}
+if ($LoadSeconds) {
+    if ($LoadSeconds -lt 20 -or $MediaPort -gt 65532) {
+        throw 'Load tests require at least 20 seconds and one port after the media UDP port.'
+    }
+    $metricsPort = $MediaPort + 3
+    $portList += $metricsPort
+    $metricsConfig = "prometheus:`n  port: $metricsPort"
+}
+if (($portList | Select-Object -Unique).Count -ne $portList.Count) { throw 'The test TCP ports must be distinct.' }
 if (Get-NetTCPConnection -State Listen -LocalPort $portList -ErrorAction SilentlyContinue) {
     throw 'A requested test TCP port is already in use.'
 }
@@ -37,8 +57,8 @@ $password = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]
 port: $MediaPort
 bind_addresses: ["127.0.0.1"]
 rtc:
-  node_ip: 127.0.0.1
-  enable_loopback_candidate: true
+  node_ip: "$MediaNodeIp"
+  enable_loopback_candidate: $($loopbackIce.ToString().ToLowerInvariant())
   tcp_port: $($MediaPort + 1)
   udp_port: $($MediaPort + 2)
   use_external_ip: false
@@ -51,6 +71,7 @@ keys:
   classroom-test: $secret
 logging:
   level: warn
+$metricsConfig
 "@ | Set-Content -LiteralPath $kitConfig -Encoding utf8NoBOM
 
 function Wait-Http([string]$Address, [int]$ExpectedStatus, [System.Diagnostics.Process]$Process) {
@@ -67,6 +88,43 @@ function Wait-Http([string]$Address, [int]$ExpectedStatus, [System.Diagnostics.P
     throw "Service did not become ready at $Address. Logs are in $runDir."
 }
 
+function Read-MediaCounters([Net.Http.HttpClient]$Client, [int]$Port) {
+    $text = $Client.GetStringAsync("http://127.0.0.1:$Port/metrics").GetAwaiter().GetResult()
+    $totals = @{ incoming = 0L; outgoing = 0L; retransmitted = 0L }
+    foreach ($metric in [regex]::Matches($text, '(?m)^livekit_packet_bytes(?:_total)?\{([^}]+)\}\s+(\S+)')) {
+        $labels = $metric.Groups[1].Value
+        $bytes = [long][double]::Parse($metric.Groups[2].Value, [Globalization.CultureInfo]::InvariantCulture)
+        if ($labels -match 'direction="(incoming|outgoing)"') {
+            $direction = $Matches[1]
+            $totals[$direction] += $bytes
+            if ($direction -eq 'outgoing' -and $labels -match 'transmission="retransmit"') {
+                $totals.retransmitted += $bytes
+            }
+        }
+    }
+    $totals
+}
+
+function Get-LoadSample([System.Diagnostics.Process]$App, [System.Diagnostics.Process]$Sfu, [Net.Http.HttpClient]$Metrics, [int]$Port) {
+    $counters = Read-MediaCounters $Metrics $Port
+    $idle = $kernel = $user = 0L
+    if (![ClassroomBenchmark.WindowsCpu]::GetSystemTimes([ref]$idle, [ref]$kernel, [ref]$user)) {
+        throw 'Could not sample host CPU counters.'
+    }
+    [pscustomobject]@{
+        time = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+        appWorkingSet = $App.WorkingSet64
+        sfuWorkingSet = $Sfu.WorkingSet64
+        appCpuMs = [long]$App.TotalProcessorTime.TotalMilliseconds
+        sfuCpuMs = [long]$Sfu.TotalProcessorTime.TotalMilliseconds
+        hostBusyMs = [long](($kernel + $user - $idle) / 10000)
+        hostTotalMs = [long](($kernel + $user) / 10000)
+        sfuIngress = $counters.incoming
+        sfuEgress = $counters.outgoing
+        sfuResent = $counters.retransmitted
+    }
+}
+
 $settings = @{
     CLASSROOM_BIND = "127.0.0.1:$ClassroomPort"
     CLASSROOM_ORIGIN = "http://127.0.0.1:$ClassroomPort"
@@ -80,6 +138,11 @@ $settings = @{
     CLASSROOM_TEST_PASSWORD = $password
     CLASSROOM_TEST_BROWSER = $BrowserExecutable
     CLASSROOM_TEST_HEADLESS = $Headless.ToString().ToLowerInvariant()
+    CLASSROOM_LOAD_DIR = $runDir
+    CLASSROOM_LOAD_SECONDS = "$LoadSeconds"
+    CLASSROOM_LOAD_GUESTS = "$LoadGuests"
+    CLASSROOM_LOAD_JOIN_BATCH = "$LoadJoinBatch"
+    CLASSROOM_LOAD_PROCESSORS = [string][Environment]::ProcessorCount
 }
 $before = @{}
 foreach ($name in $settings.Keys) {
@@ -90,6 +153,7 @@ foreach ($name in $settings.Keys) {
 $appProcess = $null
 $kitProcess = $null
 $runner = $null
+$metricsClient = $null
 Push-Location -LiteralPath $root
 try {
     $profile = 'release'
@@ -117,16 +181,35 @@ try {
     $kitPeak = $kitIdle
     $samples = 0
 
-    $runner = Start-Process -FilePath (Get-Command node).Source -ArgumentList @(
-        'node_modules/@playwright/test/cli.js', 'test', '--config', 'playwright.media.config.mjs', '--reporter', 'line'
-    ) -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $runDir 'test.out') -RedirectStandardError (Join-Path $runDir 'test.err')
+    $arguments = @('node_modules/@playwright/test/cli.js', 'test', '--config', 'playwright.media.config.mjs', '--reporter', 'line')
+    if ($LoadSeconds) {
+        $arguments = @('bench/load-media.mjs')
+        if (!('ClassroomBenchmark.WindowsCpu' -as [type])) {
+            Add-Type -Name WindowsCpu -Namespace ClassroomBenchmark -MemberDefinition @'
+                [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+                public static extern bool GetSystemTimes(out long idle, out long kernel, out long user);
+'@
+        }
+        $metricsClient = [Net.Http.HttpClient]::new()
+        $metricsClient.Timeout = [TimeSpan]::FromSeconds(3)
+        $timeline = [Collections.Generic.List[object]]::new()
+        $timeline.Add((Get-LoadSample $appProcess $kitProcess $metricsClient $metricsPort))
+    }
+    $runner = Start-Process -FilePath (Get-Command node).Source -ArgumentList $arguments -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $runDir 'test.out') -RedirectStandardError (Join-Path $runDir 'test.err')
 
-    while (!$runner.WaitForExit(500)) {
+    $sampleInterval = if ($LoadSeconds) { 1000 } else { 500 }
+    while (!$runner.WaitForExit($sampleInterval)) {
         $appProcess.Refresh()
         $kitProcess.Refresh()
         $appPeak = [Math]::Max($appPeak, $appProcess.WorkingSet64)
         $kitPeak = [Math]::Max($kitPeak, $kitProcess.WorkingSet64)
         $samples++
+        if ($LoadSeconds) {
+            $timeline.Add((Get-LoadSample $appProcess $kitProcess $metricsClient $metricsPort))
+        }
+    }
+    if ($LoadSeconds) {
+        $timeline | Export-Csv -LiteralPath (Join-Path $runDir 'process.csv') -UseQuotes Never
     }
     Get-Content -LiteralPath (Join-Path $runDir 'test.out'),(Join-Path $runDir 'test.err')
     [pscustomobject]@{
@@ -139,11 +222,16 @@ try {
         LogDirectory = $runDir
     } | Format-List
     if ($runner.ExitCode -ne 0) { throw 'The local WebRTC browser test failed.' }
+    if ($LoadSeconds) {
+        node bench/summarize-media-load.mjs $runDir
+        if ($LASTEXITCODE -ne 0) { throw 'Could not summarize the load test.' }
+    }
 } finally {
     Pop-Location
     foreach ($process in @($runner, $appProcess, $kitProcess)) {
         if ($process -and !$process.HasExited) { Stop-Process -InputObject $process -ErrorAction SilentlyContinue }
     }
     foreach ($name in $before.Keys) { [Environment]::SetEnvironmentVariable($name, $before[$name]) }
+    if ($metricsClient) { $metricsClient.Dispose() }
     Remove-Item -LiteralPath $keyPath,$kitConfig -ErrorAction SilentlyContinue
 }
