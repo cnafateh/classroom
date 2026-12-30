@@ -2,7 +2,7 @@ name: Checks
 
 on:
   push:
-    branches: [main, 'feat/**', 'chore/**']
+    branches: [main, 'feat/**', 'chore/**', 'docs/**']
   pull_request:
 
 permissions:
@@ -56,6 +56,15 @@ jobs:
           docker compose restart classroom
           docker compose up -d --wait
           node tests/container-smoke.mjs --check-volume
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+      - name: Install browser test dependencies
+        run: |
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium webkit
+      - name: Test desktop and mobile workflows
+        run: npm run test:e2e
       - name: Export tested image
         run: |
           docker image inspect --format '{{.Id}} {{.Size}} bytes' "$CLASSROOM_IMAGE"

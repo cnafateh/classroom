@@ -13,11 +13,15 @@ const ORIGIN: &str = "http://127.0.0.1:3100";
 const PASSWORD: &str = "local integration password";
 
 async fn fixture() -> Router {
+    fixture_for(ORIGIN)
+}
+
+fn fixture_for(origin: &str) -> Router {
     let db = storage::open(std::path::Path::new(":memory:")).unwrap();
     let password = auth::hash_password(PASSWORD).unwrap();
     storage::add_teacher(&db, "teacher-a", &password).unwrap();
     storage::add_teacher(&db, "teacher-b", &password).unwrap();
-    let config = Config::new("127.0.0.1:3100".parse().unwrap(), ORIGIN.into(), false).unwrap();
+    let config = Config::new("127.0.0.1:3100".parse().unwrap(), origin.into(), false).unwrap();
     app(config, db).unwrap()
 }
 
@@ -180,4 +184,146 @@ async fn browser_mutations_require_configured_origin() {
         .body(Body::empty())
         .unwrap();
     assert_eq!(server.oneshot(request).await.unwrap().status(), 403);
+}
+
+#[tokio::test]
+async fn login_rotation_and_logout_revoke_server_sessions() {
+    let server = fixture().await;
+    let login = |password: &str| Some(json!({"username": "teacher-a", "password": password}));
+    let (status, cookie, body) = request(&server, "/api/login", "", login("incorrect")).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    assert!(cookie.is_empty());
+    assert_eq!(body["error"], "login_required");
+
+    let first = teacher(&server, "teacher-a").await;
+    let (status, updated, _) = request(&server, "/api/login", &first, login(PASSWORD)).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let second = updated.split(';').next().unwrap();
+    assert_ne!(first, second);
+    assert_eq!(request(&server, "/api/classes", &first, None).await.0, 401);
+    assert_eq!(request(&server, "/api/classes", second, None).await.0, 200);
+    let (_, cleared, _) = request(&server, "/api/logout", second, Some(json!({}))).await;
+    assert!(cleared.contains("Max-Age=0"));
+    assert_eq!(request(&server, "/api/classes", second, None).await.0, 401);
+}
+
+#[tokio::test]
+async fn https_uses_secure_cookies_and_serves_the_local_font() {
+    let origin = "https://class.example";
+    let server = fixture_for(origin);
+    let call = |path: &str| {
+        Request::builder()
+            .uri(path)
+            .header(header::HOST, "class.example")
+    };
+    let login = call("/api/login")
+        .method("POST")
+        .header(header::ORIGIN, origin)
+        .header(header::CONTENT_TYPE, "application/json")
+        .body(Body::from(
+            json!({"username": "teacher-a", "password": PASSWORD}).to_string(),
+        ))
+        .unwrap();
+    let response = server.clone().oneshot(login).await.unwrap();
+    assert_eq!(response.status(), StatusCode::NO_CONTENT);
+    assert!(
+        response.headers()[header::SET_COOKIE]
+            .to_str()
+            .unwrap()
+            .ends_with("; Secure")
+    );
+    assert_eq!(
+        response.headers()[header::STRICT_TRANSPORT_SECURITY],
+        "max-age=31536000"
+    );
+    assert_eq!(response.headers()[header::CACHE_CONTROL], "no-store");
+    assert!(
+        response.headers()[header::CONTENT_SECURITY_POLICY]
+            .to_str()
+            .unwrap()
+            .contains("frame-ancestors 'none'")
+    );
+
+    let font = call("/fonts/vazirmatn.woff2").body(Body::empty()).unwrap();
+    let response = server.oneshot(font).await.unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(response.headers()[header::CONTENT_TYPE], "font/woff2");
+    let body = to_bytes(response.into_body(), 200_000).await.unwrap();
+    assert!(body.starts_with(b"wOF2"));
+}
+
+#[tokio::test]
+async fn invalid_host_missing_origin_and_overlarge_body_are_rejected() {
+    let server = fixture().await;
+    for (host, origin) in [
+        ("unrelated.example", Some(ORIGIN)),
+        ("127.0.0.1:3100", None),
+    ] {
+        let mut builder = Request::builder()
+            .method("POST")
+            .uri("/api/logout")
+            .header(header::HOST, host);
+        if let Some(origin) = origin {
+            builder = builder.header(header::ORIGIN, origin);
+        }
+        let req = builder.body(Body::empty()).unwrap();
+        assert_eq!(
+            server.clone().oneshot(req).await.unwrap().status(),
+            StatusCode::FORBIDDEN
+        );
+    }
+    let (status, _, _) = request(
+        &server,
+        "/api/login",
+        "",
+        Some(json!({
+            "username": "teacher-a", "password": "x".repeat(9000),
+        })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::PAYLOAD_TOO_LARGE);
+}
+
+#[test]
+fn local_http_requires_an_explicit_opt_in_for_wildcard_bind() {
+    let bind = "0.0.0.0:3100".parse().unwrap();
+    assert!(Config::new(bind, ORIGIN.into(), false).is_err());
+    assert!(Config::new(bind, ORIGIN.into(), true).is_ok());
+    assert!(Config::new(bind, "http://class.example".into(), true).is_err());
+    assert!(Config::new(bind, "https://class.example".into(), false).is_ok());
+}
+
+#[test]
+fn credential_hashes_use_distinct_salts_and_fail_closed() {
+    let first = auth::hash_password(PASSWORD).unwrap();
+    let second = auth::hash_password(PASSWORD).unwrap();
+    assert_ne!(first, second);
+    assert!(first.starts_with("$argon2id$"));
+    assert!(auth::verify(PASSWORD, &first));
+    assert!(!auth::verify("incorrect", &first));
+    assert!(!auth::verify(PASSWORD, "invalid hash"));
+}
+
+#[test]
+fn storage_enforces_teacher_ownership_and_uniqueness() {
+    let db = storage::open(std::path::Path::new(":memory:")).unwrap();
+    storage::add_teacher(&db, "teacher-a", "first").unwrap();
+    storage::add_teacher(&db, "teacher-b", "second").unwrap();
+    assert!(storage::add_teacher(&db, "teacher-a", "other").is_err());
+    let (teacher, stored_hash) = storage::teacher(&db, "teacher-a").unwrap().unwrap();
+    let (other, _) = storage::teacher(&db, "teacher-b").unwrap().unwrap();
+    assert_eq!(stored_hash, "first");
+    storage::create(&db, teacher, "class-a".into(), "کلاس اول".into()).unwrap();
+    storage::create(&db, teacher, "class-b".into(), "کلاس دوم".into()).unwrap();
+    assert!(storage::create(&db, other, "class-a".into(), "duplicate".into()).is_err());
+    assert!(storage::create(&db, -1, "class-c".into(), "missing owner".into()).is_err());
+    let owned = storage::classes(&db, teacher).unwrap();
+    assert_eq!(
+        owned
+            .iter()
+            .map(|class| class.slug.as_str())
+            .collect::<Vec<_>>(),
+        ["class-b", "class-a"]
+    );
+    assert!(storage::classes(&db, other).unwrap().is_empty());
 }
