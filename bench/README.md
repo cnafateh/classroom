@@ -44,3 +44,44 @@ On Windows 11 with the Rust release binary, LiveKit 1.14.1 and Edge 159, two iso
 | LiveKit | 38.52 MiB | 90.25 MiB |
 
 The successful test took 19.2 seconds with 38 working-set samples at roughly 500 ms intervals. The browser used a synthetic camera and microphone and captured an actual test tab. Browser processes, the OS, TLS and TURN are outside these two process measurements. The table documents the integrated two-participant scenario. [Test setup and reproduction](../docs/media.md)
+
+## Load test with one teacher and 19 guests
+
+The Windows benchmark opens 20 independent Chrome contexts against the application and the local LiveKit 1.14.1 SFU. The teacher uses the browser controls to publish a synthetic microphone, a synthetic camera and an animated tab. The 19 guests join in waves of five and publish no RTP tracks. The Windows test profiles grant microphone permission for ICE gathering with the fake device. The test checks the actual tab in every guest browser, then verifies fresh audio and decoded camera and screen frames for all 19 guests over the measured window.
+
+Both runs used Chrome 159 on the same Windows 11 host with six logical CPUs. They warm up for 15 seconds and target 120 seconds of steady playback. Classroom HTTP, LiveKit signaling and metrics bind to loopback. WebRTC uses UDP on an address assigned to that same host.
+
+The runner samples process working sets and CPU times about once per second. Process CPU percentages use one logical core as 100%. Whole-host CPU includes the browsers and the rest of Windows. Bandwidth comes from the SFU packet-byte counters, along with browser RTP stats to check reception by source. The HTTP response and SDK sizes come from browser Resource Timing. [LiveKit counters](https://github.com/livekit/livekit/blob/v1.14.1/pkg/telemetry/prometheus/packets.go) · [WebRTC stats](https://www.w3.org/TR/webrtc-stats/) · [Windows CPU counters](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getsystemtimes)
+
+### Reproduce the load test
+
+Use the [Windows test prerequisites](../docs/media.md). Set the LiveKit and Chrome paths and choose an IPv4 address assigned to the test machine. The runner prints the directory containing `summary.json`, `process.csv` and `webrtc.json`.
+
+```powershell
+$livekit = 'C:\path\livekit-server.exe'
+$chrome = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+$ownIp = '192.168.1.10'
+.\bench\test-media-windows.ps1 -LiveKitServer $livekit -BrowserExecutable $chrome -Headless -LoadSeconds 120 -LoadGuests 19 -LoadJoinBatch 5 -MediaNodeIp $ownIp
+```
+
+### Measured results
+
+| Metric | Before | With precompressed SDK |
+| --- | ---: | ---: |
+| Measured steady window | 119.15 s | 119.78 s |
+| Guests receiving each of microphone, camera and screen | 19/19 | 19/19 |
+| Peak sampled Classroom working set | 11.51 MiB | 11.10 MiB |
+| Peak sampled LiveKit working set | 173.88 MiB | 161.23 MiB |
+| Classroom CPU, mean / p95 of one logical core | 0.16% / 1.55% | 0.34% / 1.55% |
+| LiveKit CPU, mean / p95 of one logical core | 11.51% / 19.75% | 11.66% / 19.88% |
+| Whole-host CPU, mean / p95 | 54.37% / 75.37% | 82.73% / 100% |
+| LiveKit ingress, mean | 0.26 Mbps | 0.22 Mbps |
+| LiveKit egress, mean / p95 of sampled intervals | 4.69 / 18.08 Mbps | 4.10 / 15.19 Mbps |
+| Classroom HTTP responses, mean | 0.04 Mbps | 0.04 Mbps |
+| Median decoded camera / screen frames per second | 19.70 / 12.00 | 17.61 / 11.99 |
+| Camera / screen freeze events across guests | 38 / 0 | 87 / 21 |
+| SDK response bytes for 20 fresh browsers | 13,113,920 | 3,348,840 |
+
+Both runs reported zero lost RTP packets on all three received tracks. The 20 browser contexts shared the test host with both services. The second run reached 100% host CPU at p95 while the two measured services averaged 0.12 of one logical core combined. This local workload characterizes a colocated load generator and server. SFU throughput, CPU and working-set variations reflect the individual runs.
+
+The bundle was the largest cold application response. Serving the same JavaScript as a precompressed gzip response reduced the 20 downloads by **74.5%**. Browser negotiation still offers the original asset to clients that prefer identity encoding. [Baseline summary](samples/media-load-20-before.json) · [Optimized summary](samples/media-load-20-after.json)

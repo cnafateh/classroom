@@ -1,0 +1,98 @@
+{
+  "browser": "159.0.8154.113",
+  "logicalProcessors": 6,
+  "teachers": 1,
+  "guests": 19,
+  "guestJoinBatch": 5,
+  "measuredSeconds": 119.78,
+  "samples": 115,
+  "guestConnectionMsFromJoin": {
+    "median": 611,
+    "p95": 810,
+    "max": 810
+  },
+  "classroom": {
+    "idleWorkingSetMiB": 8.31,
+    "meanWorkingSetMiB": 11.1,
+    "peakWorkingSetMiB": 11.1,
+    "cpuPercentOfOneLogicalCore": {
+      "mean": 0.34,
+      "p95": 1.55,
+      "peak": 4.2
+    }
+  },
+  "livekit": {
+    "idleWorkingSetMiB": 39.29,
+    "meanWorkingSetMiB": 160.77,
+    "peakWorkingSetMiB": 161.23,
+    "cpuPercentOfOneLogicalCore": {
+      "mean": 11.66,
+      "p95": 19.88,
+      "peak": 26
+    }
+  },
+  "wholeHostCpuPercent": {
+    "mean": 82.73,
+    "p95": 100,
+    "peak": 100
+  },
+  "livekitPacketMbps": {
+    "ingress": {
+      "mean": 0.22,
+      "p95": 0.85,
+      "peak": 0.93
+    },
+    "egress": {
+      "mean": 4.1,
+      "p95": 15.19,
+      "peak": 16.46
+    },
+    "retransmittedEgress": {
+      "mean": 0,
+      "p95": 0,
+      "peak": 0
+    }
+  },
+  "sourceStats": {
+    "microphone": {
+      "receiving": 19,
+      "totalRtpMbps": 0.72,
+      "receiverPacketsLost": 0
+    },
+    "camera": {
+      "receiving": 19,
+      "totalRtpMbps": 2.12,
+      "receiverPacketsLost": 0,
+      "leastDecodedFps": 17.61,
+      "medianDecodedFps": 17.61,
+      "framesDropped": 0,
+      "freezeEvents": 87,
+      "lastFrameSizes": [
+        "320x180"
+      ]
+    },
+    "screen": {
+      "receiving": 19,
+      "totalRtpMbps": 1.02,
+      "receiverPacketsLost": 0,
+      "leastDecodedFps": 11.99,
+      "medianDecodedFps": 11.99,
+      "framesDropped": 0,
+      "freezeEvents": 21,
+      "lastFrameSizes": [
+        "960x720"
+      ]
+    }
+  },
+  "iceProtocols": [
+    "udp"
+  ],
+  "publisherVideoQualityLimits": [
+    "none"
+  ],
+  "classroomHttpResponseMbps": 0.04,
+  "coldSdkDownload": {
+    "totalBodyBytes": 3348840,
+    "p95Ms": 10.5
+  }
+}
