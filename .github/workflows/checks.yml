@@ -26,3 +26,52 @@ jobs:
         run: cargo +1.101.0 test --locked
       - name: Check browser script
         run: node --check web/app.js
+
+  container:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      COMPOSE_ENV_FILES: .env.example
+      COMPOSE_PROJECT_NAME: classroom-ci
+      CLASSROOM_IMAGE: classroom:local
+      CLASSROOM_TEST_URL: http://127.0.0.1:3100
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Build and start container
+        run: |
+          docker compose config --quiet
+          docker compose up --build -d --wait
+          test "$(docker image inspect --format '{{.Config.User}}' "$CLASSROOM_IMAGE")" = '65532:65532'
+      - name: Provision disposable teacher
+        run: |
+          password="$(openssl rand -hex 24)"
+          echo "::add-mask::$password"
+          printf 'CLASSROOM_TEST_PASSWORD=%s\n' "$password" >> "$GITHUB_ENV"
+          printf '%s\n' "$password" | docker compose exec -T classroom /usr/local/bin/classroom add-teacher teacher-ci --password-stdin
+      - name: Test application through the container port
+        run: |
+          node tests/container-smoke.mjs
+          docker compose restart classroom
+          docker compose up -d --wait
+          node tests/container-smoke.mjs --check-volume
+      - name: Export tested image
+        run: |
+          docker image inspect --format '{{.Id}} {{.Size}} bytes' "$CLASSROOM_IMAGE"
+          docker image save "$CLASSROOM_IMAGE" | gzip -n > classroom-linux-amd64.tar.gz
+          sha256sum classroom-linux-amd64.tar.gz > classroom-linux-amd64.tar.gz.sha256
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: classroom-linux-amd64
+          path: |
+            classroom-linux-amd64.tar.gz
+            classroom-linux-amd64.tar.gz.sha256
+          if-no-files-found: error
+          compression-level: 0
+      - name: Inspect failures
+        if: failure()
+        run: docker compose logs
+      - name: Remove isolated test stack
+        if: always()
+        run: docker compose down -v

@@ -1,6 +1,7 @@
 /target/
 .env
 .env.*
+!.env.example
 *.log
 *.db*
 *.key
@@ -10,3 +11,7 @@
 *.exe
 *.tar*
 /bench/local/
+/dist/
+/node_modules/
+/test-results/
+/playwright-report/
