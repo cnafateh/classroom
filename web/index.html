@@ -42,6 +42,29 @@
         <section class="sheet stage" aria-labelledby="stage-title">
           <h2 id="stage-title">جلسه</h2>
           <p id="hint"></p>
+          <div id="lesson-media" hidden>
+            <div class="media-previews">
+              <figure id="media-preview-screen" hidden>
+                <video autoplay playsinline muted aria-label="ارائهٔ صفحه"></video>
+                <figcaption>ارائهٔ صفحه</figcaption>
+              </figure>
+              <figure id="media-preview-camera" hidden>
+                <video autoplay playsinline muted aria-label="دوربین مدرس"></video>
+                <figcaption>دوربین مدرس</figcaption>
+              </figure>
+            </div>
+            <div id="media-audio" aria-hidden="true"></div>
+            <p id="media-status" role="status"></p>
+            <div class="controls media-controls">
+              <button type="button" id="media-retry">اتصال دوبارهٔ صدا و تصویر</button>
+              <button type="button" id="media-sound">فعال کردن پخش صدا</button>
+              <button type="button" id="media-microphone">روشن کردن میکروفون</button>
+              <button type="button" id="media-camera" class="quiet">روشن کردن دوربین</button>
+              <button type="button" id="media-screen" class="quiet">اشتراک صفحه</button>
+              <button type="button" id="media-audio-only" class="quiet" aria-pressed="false">فقط صدا</button>
+            </div>
+            <p id="media-screen-unavailable" hidden>این مرورگر از اشتراک صفحه پشتیبانی نمی‌کند.</p>
+          </div>
           <div class="controls" id="controls"></div>
         </section>
         <section class="sheet" id="teacher-tools" hidden>

@@ -1,3 +1,5 @@
+import { LessonMedia } from './media.js';
+
 const main = document.querySelector('#main');
 const feedback = document.querySelector('#feedback');
 const errors = {
@@ -8,10 +10,13 @@ const errors = {
   room_changed: 'وضعیت کلاس تغییر کرده. دوباره تلاش کن.',
   not_found: 'این کلاس پیدا نشد.',
   try_later: 'چند لحظه صبر کن و دوباره تلاش کن.',
+  media_unavailable: 'سرور صدا و تصویر در دسترس نیست. دوباره تلاش کن.',
+  media_not_connected: 'اول به صدا و تصویر وصل شو، بعد میکروفون رو فعال کن.',
 };
 const parts = location.pathname.split('/');
 const room = parts.length === 3 && parts[1] === 'class' && /^[a-f0-9]{32}$/.test(parts[2])
   ? '/api/classes/' + parts[2] : null;
+const lessonMedia = new LessonMedia((path, data) => api(room + path, data), report);
 let current, mode, signature, chatSignature, notified = false;
 let refreshEpoch = 0;
 
@@ -116,8 +121,9 @@ function updateRoom(view) {
   const statusText = live ? 'در حال برگزاری' : view.status === 'ended' ? 'جلسه پایان یافت' : 'در انتظار مدرس';
   if (status.textContent !== statusText) status.textContent = statusText;
   document.querySelector('#hint').textContent = live
-    ? (view.speaking ? 'نوبت صحبت شماست.' : 'در این نسخهٔ آزمایشی گفت‌وگو و نوبت صحبت فعال‌اند.')
+    ? (view.speaking ? 'نوبت صحبت شماست.' : view.media_enabled ? '' : 'گفت‌وگو و نوبت صحبت فعال‌اند.')
     : (teacher ? 'هر وقت آماده‌ای، جلسه رو شروع کن.' : 'با شروع جلسه، همین صفحه به‌روزرسانی می‌شه.');
+  lessonMedia.sync(view);
   const next = JSON.stringify([teacher, live, view.speaker, view.queue, view.people]);
   if (next !== signature) {
     signature = next;
@@ -202,6 +208,7 @@ async function refresh() {
   const view = await api(room);
   if (epoch !== refreshEpoch) return;
   if (view.role === 'visitor') {
+    lessonMedia.reset();
     const ended = current?.role === 'student' && view.status === 'ended';
     mount('join');
     document.querySelector('#class-title').textContent = view.title;
