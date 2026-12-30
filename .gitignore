@@ -1,0 +1,12 @@
+/target/
+.env
+.env.*
+*.log
+*.db*
+*.key
+*.pem
+*.crt
+*.zip
+*.exe
+*.tar*
+/bench/local/
