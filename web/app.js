@@ -112,7 +112,9 @@ function updateRoom(view) {
   document.querySelector('#room-title').textContent = view.title;
   const teacher = view.role === 'teacher';
   const live = view.status === 'live';
-  document.querySelector('#status').textContent = live ? 'در حال برگزاری' : view.status === 'ended' ? 'جلسه پایان یافت' : 'در انتظار مدرس';
+  const status = document.querySelector('#status');
+  const statusText = live ? 'در حال برگزاری' : view.status === 'ended' ? 'جلسه پایان یافت' : 'در انتظار مدرس';
+  if (status.textContent !== statusText) status.textContent = statusText;
   document.querySelector('#hint').textContent = live
     ? (view.speaking ? 'نوبت صحبت شماست.' : 'در این نسخهٔ آزمایشی گفت‌وگو و نوبت صحبت فعال‌اند.')
     : (teacher ? 'هر وقت آماده‌ای، جلسه رو شروع کن.' : 'با شروع جلسه، همین صفحه به‌روزرسانی می‌شه.');
@@ -154,7 +156,10 @@ function updateControls(view, teacher, live) {
     const queue = document.querySelector('#queue');
     queue.replaceChildren(...(view.queue || []).map(person => {
       const li = document.createElement('li');
-      li.textContent = person.name;
+      li.className = 'person';
+      const name = document.createElement('bdi');
+      name.textContent = person.name;
+      li.append(name);
       li.append(makeButton('دادن نوبت', () => act('grant', { id: person.id }), true));
       return li;
     }));
@@ -166,7 +171,10 @@ function updateControls(view, teacher, live) {
     const people = document.querySelector('#people');
     people.replaceChildren(...(view.people || []).map(person => {
       const li = document.createElement('li');
-      li.textContent = person.name;
+      li.className = 'person';
+      const name = document.createElement('bdi');
+      name.textContent = person.name;
+      li.append(name);
       li.append(makeButton('خارج کردن', () => act('remove', { id: person.id }), true));
       return li;
     }));

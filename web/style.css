@@ -1,33 +1,72 @@
+@font-face {
+  font-family: Vazirmatn;
+  src: url("/fonts/vazirmatn.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
 * { box-sizing: border-box; }
-:root { color-scheme: light; font-family: system-ui, Tahoma, sans-serif; color: #1c2825; background: #f3f5f1; line-height: 1.7; }
-body { margin: 0; min-inline-size: 280px; }
-.site-header { padding: 1rem max(1rem, calc((100vw - 72rem) / 2)); background: #fff; border-block-end: 1px solid #d8ded7; }
-.site-header a { font-weight: 750; text-decoration: none; }
+:root {
+  color-scheme: light;
+  font-family: Vazirmatn, Tahoma, system-ui, sans-serif;
+  color: #1c2825;
+  background: #f3f5f1;
+  line-height: 1.7;
+}
+body { margin: 0; }
+.site-header {
+  padding-block: .7rem;
+  padding-inline: max(1rem, calc((100% - 72rem) / 2));
+  background: #fff;
+  border-block-end: 1px solid #d8ded7;
+}
+.site-header a { display: inline-flex; min-block-size: 2.75rem; align-items: center; font-weight: 750; text-decoration: none; }
 a { color: #17523d; }
-main { padding: clamp(1rem, 5vw, 3rem); }
-.sheet { background: #fff; border: 1px solid #d8ded7; border-radius: 1rem; padding: clamp(1rem, 4vw, 2rem); }
-main > .sheet { max-width: 28rem; margin: 3vh auto; }
-main > .wide { max-width: 44rem; }
-.lesson { max-width: 72rem; margin: auto; }
-.heading, .controls { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
-.controls { justify-content: start; }
+main { padding: clamp(.75rem, 5vw, 3rem); }
+.sheet { min-inline-size: 0; background: #fff; border: 1px solid #d8ded7; border-radius: 1rem; padding: clamp(.875rem, 4vw, 2rem); }
+main > .sheet { max-inline-size: 28rem; margin: 3vh auto; }
+main > .wide { max-inline-size: 44rem; }
+.lesson { max-inline-size: 72rem; margin: auto; }
+.heading, .controls { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+.heading { justify-content: space-between; margin-block-end: 1rem; }
+.heading h1 { margin-block: 0; min-inline-size: 0; }
+#status { color: #3f5750; }
 .lesson-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1rem; }
-.stage { grid-row: span 2; min-height: 14rem; }
+.stage { grid-row: span 2; min-block-size: 14rem; }
 h1, h2, p { margin-block: 0 .9rem; overflow-wrap: anywhere; }
 h1 { font-size: clamp(1.35rem, 4vw, 2rem); }
 h2 { font-size: 1.1rem; }
-form, label { display: grid; gap: .45rem; }
+form, label { display: grid; gap: .45rem; min-inline-size: 0; }
 form { gap: .9rem; }
-input, button { font: inherit; min-height: 2.75rem; padding: .45rem .75rem; border-radius: .5rem; }
-input { width: 100%; border: 1px solid #718177; }
+input, button { font: inherit; min-block-size: 2.75rem; padding: .45rem .75rem; border-radius: .5rem; }
+input { inline-size: 100%; min-inline-size: 0; border: 1px solid #718177; }
 button { border: 1px solid #23543e; background: #23543e; color: #fff; cursor: pointer; font-weight: 650; }
 .quiet { background: #fff; color: #23543e; }
 button:disabled { opacity: .6; cursor: wait; }
 :focus-visible { outline: 3px solid #7c460b; outline-offset: 3px; }
 .list { padding: 0; list-style: none; overflow-wrap: anywhere; }
-.list li { border-block-end: 1px solid #e1e6e1; padding: .5rem 0; }
-.list button { margin-inline-start: .6rem; }
-.chat { max-height: 15rem; overflow: auto; }
-.feedback { max-width: 48rem; margin: 0 auto; padding: 0 1rem 1rem; color: #754103; }
+.list li { border-block-end: 1px solid #e1e6e1; padding-block: .5rem; }
+.list li > a { display: flex; align-items: center; min-block-size: 2.75rem; }
+.list .person { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem; }
+.person bdi { min-inline-size: 0; }
+.chat { max-block-size: 15rem; overflow: auto; }
+.feedback:not(:empty) {
+  position: sticky;
+  z-index: 1;
+  inset-block-start: 0;
+  padding: .65rem max(.75rem, calc((100% - 44rem) / 2));
+  color: #754103;
+  background: #fff8e7;
+  border-block-end: 1px solid #d5bc8d;
+  overflow-wrap: anywhere;
+}
 [hidden] { display: none !important; }
-@media (max-width: 750px) { .lesson-grid { grid-template-columns: 1fr; } }
+
+@media (max-width: 48rem) {
+  .lesson-grid { grid-template-columns: minmax(0, 1fr); }
+  .stage { grid-row: auto; min-block-size: 0; }
+}
+@media (max-width: 30rem) {
+  .controls > button { flex: 1 1 100%; }
+  input { font-size: max(1rem, 16px); }
+}

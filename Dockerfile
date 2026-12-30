@@ -17,6 +17,7 @@ COPY --from=build /src/target/release/classroom-core /usr/local/bin/classroom
 COPY --from=build --chown=65532:65532 /data/ /data/
 COPY LICENSE /usr/share/licenses/classroom/LICENSE
 ENV CLASSROOM_BIND=0.0.0.0:3100 CLASSROOM_DB=/data/classroom.db
+COPY web/fonts/OFL.txt /usr/share/licenses/classroom/Vazirmatn-OFL.txt
 USER 65532:65532
 WORKDIR /data
 EXPOSE 3100/tcp
