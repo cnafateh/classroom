@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>کلاس آنلاین</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="site-header"><a href="/">کلاس آنلاین</a></header>
+  <main id="main" tabindex="-1"></main>
+  <template id="login">
+    <section class="sheet">
+      <h1>ورود مدرس</h1>
+      <form id="login-form">
+        <label>نام کاربری<input name="username" dir="ltr" autocomplete="username" required maxlength="40"></label>
+        <label>رمز عبور<input name="password" dir="ltr" type="password" autocomplete="current-password" required maxlength="128"></label>
+        <button>ورود</button>
+      </form>
+    </section>
+  </template>
+  <template id="dashboard">
+    <section class="sheet wide">
+      <div class="heading"><h1>کلاس‌های من</h1><button class="quiet" id="logout">خروج</button></div>
+      <form id="create-form"><label>عنوان کلاس<input name="name" required maxlength="100"></label><button>ساخت کلاس</button></form>
+      <ul id="classes" class="list"></ul>
+    </section>
+  </template>
+  <template id="join">
+    <section class="sheet">
+      <h1 id="class-title"></h1>
+      <form id="join-form"><label>نام نمایشی<input name="name" autocomplete="nickname" required maxlength="64"></label><button>ورود به کلاس</button></form>
+    </section>
+  </template>
+  <template id="room">
+    <section class="lesson">
+      <div class="heading"><h1 id="room-title"></h1><span id="status" role="status"></span></div>
+      <div class="lesson-grid">
+        <section class="sheet stage" aria-labelledby="stage-title">
+          <h2 id="stage-title">جلسه</h2>
+          <p id="hint"></p>
+          <div class="controls" id="controls"></div>
+        </section>
+        <section class="sheet" id="teacher-tools" hidden>
+          <h2>نوبت صحبت</h2><ul id="queue" class="list"></ul>
+          <h2>شرکت‌کنندگان</h2><ul id="people" class="list"></ul>
+        </section>
+        <section class="sheet" id="messages" hidden>
+          <h2>گفت‌وگو</h2>
+          <ol id="chat" class="list chat" aria-label="پیام‌های کلاس"></ol>
+          <form id="chat-form"><label>پیام<input name="text" required maxlength="500"></label><button>ارسال</button></form>
+        </section>
+      </div>
+    </section>
+  </template>
+  <div id="feedback" role="status" aria-live="polite" class="feedback"></div>
+</body>
+</html>

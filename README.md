@@ -1,6 +1,6 @@
 # Classroom
 
-An independent, open-source project for running small online classes on one modest server. The working name is Classroom. The current deliverable is a Rust library for classroom policy and a repeatable reference experiment for media costs.
+An independent, open-source project for running small online classes on one modest server. The working name is Classroom. The Persian-first local web prototype implements room admission, teacher controls, question turns and chat.
 
 [سند اولیهٔ محصول، فیچرها و معماری](docs/overview.fa.md) · [پرامپت جامع توسعه](docs/PROJECT-PROMPT.fa.md) · [Reference measurements](bench/README.md)
 
@@ -11,16 +11,21 @@ An independent, open-source project for running small online classes on one mode
 - Only the assigned teacher can grant a guest audio publishing permission. The guest chooses whether to enable their mic.
 - Ending a session clears its queue and grants. Commands scoped to a previous session or another room are rejected.
 
-## Run the policy example
+## اجرای محلی
 
-Use the stable Rust toolchain with edition 2024 support. The core has no third-party dependencies.
+Rust 1.101.0 و Cargo را نصب کن. در لینوکس ابزار ساخت C برای SQLite لازم است. برای Windows x64 از Rust با هدف GNU و MinGW-w64 binutils روی PATH استفاده کن و در PowerShell 7.4 یا بالاتر، SQLite را آماده کن.
 
-```sh
-cargo test --locked --offline
-cargo run --locked --offline --example lesson
+```powershell
+.\bench\setup-sqlite-windows.ps1
 ```
 
-The example runs entirely in memory. Its IDs stand in for trusted server identities. Authentication, persistence, the browser client and media transport are planned integration work. The library is not a deployable conferencing server yet.
+```sh
+cargo test --locked
+cargo run --locked -- add-teacher teacher
+cargo run --locked -- serve
+```
+
+مرورگر را روی [نشانی محلی](http://127.0.0.1:3100/) باز کن. با استاد وارد شو، کلاس بساز و لینک را در یک مرورگر خصوصی باز کن تا مسیر دانشجو را ببینی. حساب و عنوان کلاس در SQLite ذخیره می‌شوند. نشست‌ها، گفت‌وگو و صف صحبت پس از راه‌اندازی دوبارهٔ سرویس از نو شروع می‌شوند. ارتباط صوت و تصویر و آزمون استقرار اینترنتی در مراحل بعدی هستند. [پرامپت توسعه](docs/PROJECT-PROMPT.fa.md)
 
 ## Why measure
 

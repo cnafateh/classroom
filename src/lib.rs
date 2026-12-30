@@ -63,6 +63,22 @@ pub struct Room {
 }
 
 impl Room {
+    pub fn active_session(&self) -> Option<SessionId> {
+        self.active
+    }
+
+    pub fn student_name(&self, id: StudentId) -> Option<&str> {
+        self.students.get(&id).map(String::as_str)
+    }
+
+    pub fn students(&self) -> impl Iterator<Item = (StudentId, &str)> {
+        self.students.iter().map(|(id, name)| (*id, name.as_str()))
+    }
+
+    pub fn speaker(&self) -> Option<StudentId> {
+        self.speaker
+    }
+
     pub fn new(id: u64, teacher: TeacherId) -> Self {
         Self {
             id,
