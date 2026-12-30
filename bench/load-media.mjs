@@ -124,7 +124,9 @@ function measure(page) {
 }
 
 async function prepareGuest(browser, address, index) {
-  const context = await browser.newContext({ viewport });
+  // Grant the test device permission for local ICE gathering on Windows.
+  // The browser still joins as a listener using the real guest application.
+  const context = await browser.newContext({ baseURL: origin, viewport, permissions: ['microphone'] });
   await context.addInitScript(instrument);
   const page = await context.newPage();
   await page.goto(address);
@@ -253,6 +255,8 @@ try {
     delivery, samples,
   }, null, 2));
   assert.deepEqual(delivery, { microphone: guests, camera: guests, screen: guests });
+  assert.ok(samples.every(sample => sample.guests.every(guest => guest.outbound.length === 0)),
+    'No listening guest may send an RTP media track.');
   console.log(`Verified fresh microphone audio and decoded camera and screen frames at ${guests}/${guests} guests.`);
 
   instructor.once('dialog', dialog => dialog.accept());
