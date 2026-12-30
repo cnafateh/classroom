@@ -34,14 +34,14 @@ function videoFrames(figure) {
 
 async function presentedColor(figure) {
   return figure.locator('video').evaluate(video => {
-    if (!video.videoWidth) return false;
+    if (!video.videoWidth) return { matches: false };
     const canvas = document.createElement('canvas');
     canvas.width = 1;
     canvas.height = 1;
     const ctx = canvas.getContext('2d');
-    ctx.drawImage(video, 0, 0, 1, 1);
+    ctx.drawImage(video, Math.floor(video.videoWidth / 2), Math.floor(video.videoHeight / 2), 1, 1, 0, 0, 1, 1);
     const [red, green, blue] = ctx.getImageData(0, 0, 1, 1).data;
-    return red > 165 && green < 120 && blue < 120;
+    return { red, green, blue, matches: red > 165 && green < 120 && blue < 120 };
   });
 }
 
@@ -107,7 +107,7 @@ test('teacher and guest exchange WebRTC audio, camera, and a shared tab', async 
     await instructor.getByRole('button', { name: 'اشتراک صفحه' }).click();
     const presentation = participant.locator('#media-preview-screen');
     await expect(presentation).toBeVisible();
-    await expect.poll(() => presentedColor(presentation)).toBe(true);
+    await expect.poll(() => presentedColor(presentation)).toMatchObject({ matches: true });
 
     await participant.getByRole('button', { name: 'درخواست نوبت', exact: true }).click();
     await instructor.getByRole('button', { name: 'دادن نوبت' }).click();
@@ -117,7 +117,9 @@ test('teacher and guest exchange WebRTC audio, camera, and a shared tab', async 
     await expect.poll(() => inboundAudioEnergy(instructor)).toBeGreaterThan(0);
     await instructor.getByRole('button', { name: 'پایان نوبت' }).click();
     await expect(instructor.locator('#media-audio audio')).toHaveCount(0);
-    await expect(participant.locator('#media-microphone')).toBeHidden();
+    await expect.poll(async () => (await (await participant.request.get(room)).json()).speaking).toBe(false);
+    await expect.poll(() => participant.locator('#media-microphone').isVisible()).toBe(false);
+    expect((await post(participant, '/media/microphone', state.generation)).status()).toBe(403);
 
     await instructor.getByRole('button', { name: 'توقف اشتراک صفحه' }).click();
     await expect(presentation).toBeHidden();
