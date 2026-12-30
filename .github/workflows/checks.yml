@@ -84,3 +84,51 @@ jobs:
       - name: Remove isolated test stack
         if: always()
         run: docker compose down -v
+
+  media:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      COMPOSE_ENV_FILES: .env.example
+      COMPOSE_FILE: compose.yml:compose.media.yml
+      COMPOSE_PROJECT_NAME: classroom-media-ci
+      CLASSROOM_IMAGE: classroom:media-ci
+      CLASSROOM_HOST_PORT: 3120
+      CLASSROOM_ORIGIN: http://127.0.0.1:3120
+      CLASSROOM_TEST_URL: http://127.0.0.1:3120
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Build and start the media stack
+        run: |
+          umask 077
+          export CLASSROOM_MEDIA_KEYS_PATH="$RUNNER_TEMP/classroom-media-keys.json"
+          printf 'CLASSROOM_MEDIA_KEYS_PATH=%s\n' "$CLASSROOM_MEDIA_KEYS_PATH" >> "$GITHUB_ENV"
+          key="$(openssl rand -hex 32)"
+          echo "::add-mask::$key"
+          printf '{"classroom":"%s"}\n' "$key" > "$CLASSROOM_MEDIA_KEYS_PATH"
+          sudo chown 65532:65532 "$CLASSROOM_MEDIA_KEYS_PATH"
+          docker compose config --quiet
+          docker compose up --build -d --wait
+          curl --fail --silent --show-error --retry 10 --retry-connrefused http://127.0.0.1:17880/ >/dev/null
+      - name: Provision disposable teacher
+        run: |
+          password="$(openssl rand -hex 24)"
+          echo "::add-mask::$password"
+          printf 'CLASSROOM_TEST_PASSWORD=%s\n' "$password" >> "$GITHUB_ENV"
+          printf '%s\n' "$password" | docker compose exec -T classroom /usr/local/bin/classroom add-teacher teacher-ci --password-stdin
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+      - name: Exercise audio, camera and a shared tab
+        run: |
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+          xvfb-run -a npm run test:media
+      - name: Inspect failures
+        if: failure()
+        run: docker compose logs --tail=100
+      - name: Remove isolated test stack
+        if: always()
+        run: docker compose down -v

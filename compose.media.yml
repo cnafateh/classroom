@@ -1,0 +1,50 @@
+# Linux host networking keeps WebRTC candidates on the real host ports.
+services:
+  classroom:
+    network_mode: host
+    ports: !reset []
+    environment:
+      CLASSROOM_BIND: "${CLASSROOM_HOST_IP:-127.0.0.1}:${CLASSROOM_HOST_PORT:-3100}"
+      CLASSROOM_MEDIA_API_URL: "http://127.0.0.1:${LIVEKIT_HTTP_PORT:-17880}"
+      CLASSROOM_MEDIA_WS_URL: ${CLASSROOM_MEDIA_WS_URL:-ws://127.0.0.1:17880}
+      CLASSROOM_MEDIA_KEY: ${CLASSROOM_MEDIA_KEY:-classroom}
+      CLASSROOM_MEDIA_KEY_FILE: /run/secrets/classroom-media-keys
+    secrets: [classroom-media-keys]
+    depends_on: [livekit]
+  livekit:
+    image: docker.io/livekit/livekit-server:v1.14.1@sha256:d5156d09b1053fd51a11d4cb568031185813044ea6a93a19363705fa270b1b3c
+    network_mode: host
+    init: true
+    restart: unless-stopped
+    user: "65532:65532"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    secrets: [classroom-media-keys]
+    environment:
+      LIVEKIT_CONFIG: |
+        port: ${LIVEKIT_HTTP_PORT:-17880}
+        bind_addresses: ["127.0.0.1"]
+        key_file: /run/secrets/classroom-media-keys
+        rtc:
+          node_ip: "${LIVEKIT_NODE_IP:-127.0.0.1}"
+          use_external_ip: ${LIVEKIT_USE_EXTERNAL_IP:-false}
+          enable_loopback_candidate: ${LIVEKIT_LOOPBACK_CANDIDATE:-true}
+          tcp_port: ${LIVEKIT_TCP_PORT:-17881}
+          udp_port: ${LIVEKIT_UDP_PORT:-17882}
+        room:
+          auto_create: false
+          max_participants: 20
+        token_revocation:
+          enabled: true
+        logging:
+          level: warn
+    logging:
+      driver: json-file
+      options:
+        max-size: ${CLASSROOM_LOG_MAX_SIZE:-5m}
+        max-file: "${CLASSROOM_LOG_MAX_FILES:-3}"
+
+secrets:
+  classroom-media-keys:
+    file: ${CLASSROOM_MEDIA_KEYS_PATH:-./.env.livekit-keys.json}
