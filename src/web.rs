@@ -743,6 +743,15 @@ pub fn app(config: Config, db: Connection) -> Result<Router, Box<dyn std::error:
                 )
             }),
         )
+        .route(
+            "/fonts/vazirmatn.woff2",
+            get(|| async {
+                (
+                    [(header::CONTENT_TYPE, "font/woff2")],
+                    &include_bytes!("../web/fonts/vazirmatn.woff2")[..],
+                )
+            }),
+        )
         .route("/healthz", get(|| async { StatusCode::NO_CONTENT }))
         .route("/api/login", post(login))
         .route("/api/logout", post(logout))

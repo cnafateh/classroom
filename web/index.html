@@ -4,11 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>کلاس آنلاین</title>
+  <link rel="preload" href="/fonts/vazirmatn.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
   <header class="site-header"><a href="/">کلاس آنلاین</a></header>
+  <div id="feedback" role="status" aria-live="polite" class="feedback"></div>
   <main id="main" tabindex="-1"></main>
   <template id="login">
     <section class="sheet">
@@ -54,6 +56,5 @@
       </div>
     </section>
   </template>
-  <div id="feedback" role="status" aria-live="polite" class="feedback"></div>
 </body>
 </html>
