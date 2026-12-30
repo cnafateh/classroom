@@ -15,3 +15,5 @@ CLASSROOM_TEST_URL=http://127.0.0.1:3100 npm run test:e2e
 Set `CLASSROOM_TEST_PASSWORD` in the shell first. The suite expects a disposable teacher named `teacher-ci`. Override the username with `CLASSROOM_TEST_TEACHER`. Tests create classes and finish sessions. For Linux systems missing browser libraries, use `npx playwright install --with-deps chromium webkit`.
 
 [Code of conduct](CODE_OF_CONDUCT.md) · [Docker and test images](docs/docker.md) · [Private vulnerability reporting](SECURITY.md)
+
+Maintainers can prepare a draft prerelease on a specific tested commit in GitHub, then run **Publish tested preview** on `main` with the tag and successful Checks run ID. The workflow matches the draft commit, verifies the archive checksum and publishes the archive with the prerelease.
