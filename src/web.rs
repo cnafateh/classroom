@@ -565,10 +565,15 @@ async fn act(
     let Command { generation, action } = command;
     let mut data = app.data()?;
     let class = storage::class(&data.db, &slug)?.ok_or_else(missing)?;
-    let host = data.teacher(&headers).ok() == Some(class.teacher);
+    let signed_in = data.teacher(&headers).ok();
+    let host = signed_in == Some(class.teacher);
     let student = guest(&mut data, &headers, class.id);
     if !host && student.is_none() {
-        return Err(unauthorized());
+        return Err(if signed_in.is_some() {
+            forbidden()
+        } else {
+            unauthorized()
+        });
     }
 
     let teacher = TeacherId(class.teacher as u64);
