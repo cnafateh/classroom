@@ -756,6 +756,70 @@ fn apply_command(
     Ok(StatusCode::NO_CONTENT)
 }
 
+async fn media_sdk_asset(headers: HeaderMap) -> Response {
+    let mut gzip = None;
+    let mut identity = None;
+    let mut wildcard = None;
+    for entry in headers
+        .get_all(header::ACCEPT_ENCODING)
+        .iter()
+        .filter_map(|header| header.to_str().ok())
+        .flat_map(|value| value.split(','))
+    {
+        let (coding, parameters) = entry.trim().split_once(';').unwrap_or((entry.trim(), ""));
+        let target = if coding.trim().eq_ignore_ascii_case("gzip") {
+            &mut gzip
+        } else if coding.trim().eq_ignore_ascii_case("identity") {
+            &mut identity
+        } else if coding.trim() == "*" {
+            &mut wildcard
+        } else {
+            continue;
+        };
+        let quality = if parameters.is_empty() {
+            1.0
+        } else {
+            parameters
+                .trim()
+                .split_once('=')
+                .filter(|(key, _)| key.trim().eq_ignore_ascii_case("q"))
+                .and_then(|(_, value)| value.trim().parse::<f32>().ok())
+                .filter(|value| (0.0..=1.0).contains(value))
+                .unwrap_or(0.0)
+        };
+        *target = Some(quality);
+    }
+    let gzip = gzip.or(wildcard).unwrap_or(0.0);
+    let identity = identity.unwrap_or(if wildcard == Some(0.0) { 0.0 } else { 1.0 });
+    let compressed = gzip > 0.0 && gzip >= identity;
+    let body: &[u8] = if compressed {
+        include_bytes!("../web/vendor/livekit-client-2.26.3.js.gz")
+    } else if identity > 0.0 {
+        include_bytes!("../web/vendor/livekit-client-2.26.3.js")
+    } else {
+        return (
+            StatusCode::NOT_ACCEPTABLE,
+            [(header::VARY, "Accept-Encoding")],
+        )
+            .into_response();
+    };
+    let mut response = (
+        [
+            (header::CONTENT_TYPE, "text/javascript; charset=utf-8"),
+            (header::CACHE_CONTROL, "public, max-age=31536000, immutable"),
+            (header::VARY, "Accept-Encoding"),
+        ],
+        body,
+    )
+        .into_response();
+    if compressed {
+        response
+            .headers_mut()
+            .insert(header::CONTENT_ENCODING, HeaderValue::from_static("gzip"));
+    }
+    response
+}
+
 pub fn app(config: Config, db: Connection) -> Result<Router, Box<dyn std::error::Error>> {
     let dummy_hash = auth::hash_password(&auth::random_id::<32>()?)?;
     let state = App {
@@ -799,18 +863,7 @@ pub fn app(config: Config, db: Connection) -> Result<Router, Box<dyn std::error:
                 )
             }),
         )
-        .route(
-            "/vendor/livekit-client-2.26.3.js",
-            get(|| async {
-                (
-                    [
-                        (header::CONTENT_TYPE, "text/javascript; charset=utf-8"),
-                        (header::CACHE_CONTROL, "public, max-age=31536000, immutable"),
-                    ],
-                    &include_bytes!("../web/vendor/livekit-client-2.26.3.js")[..],
-                )
-            }),
-        )
+        .route("/vendor/livekit-client-2.26.3.js", get(media_sdk_asset))
         .route(
             "/style.css",
             get(|| async {
