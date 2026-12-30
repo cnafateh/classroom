@@ -14,7 +14,7 @@ hyper = { version = "1", features = ["client", "http1"] }
 hyper-util = { version = "0.1", features = ["tokio"] }
 jwt = "0.16"
 rpassword = "7.4"
-rusqlite = { version = "0.38", default-features = false, features = ["modern_sqlite"] }
+rusqlite = { version = "0.44", default-features = false, features = ["modern_sqlite"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
