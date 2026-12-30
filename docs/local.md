@@ -30,7 +30,7 @@ cargo run --locked -- serve
 3. Start the session as the teacher and watch the guest page update. Request a turn as the guest, grant and revoke it as the teacher, and send a chat message from each side.
 4. End the session for everyone. The link remains reusable. Teacher accounts and classes are persisted. Active logins, chat and turns reset on restart.
 
-Speaking turns currently change classroom state. Audio and video are planned. See the [security verification status](security.md) before exposing the service and the [benchmark methodology](../bench/README.md) for local measurements.
+In the base app, speaking turns change classroom state. The [media guide](media.md) covers a local test with LiveKit for actual microphone, camera and screen tracks. See the [security verification status](security.md) before exposing the service and the [benchmark methodology](../bench/README.md) for local measurements.
 
 ## Back up the local database
 

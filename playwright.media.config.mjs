@@ -12,9 +12,9 @@ export default defineConfig({
     headless: process.env.CLASSROOM_TEST_HEADLESS === 'true',
     launchOptions: {
       executablePath: process.env.CLASSROOM_TEST_BROWSER,
+      // Fake camera and mic inputs leave the display picker free to select the real test tab.
       args: [
         '--use-fake-device-for-media-stream',
-        '--use-fake-ui-for-media-stream',
         '--autoplay-policy=no-user-gesture-required',
         '--auto-select-tab-capture-source-by-title=Classroom synthetic presentation',
       ],

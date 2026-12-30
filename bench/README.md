@@ -33,3 +33,14 @@ From the repository root in PowerShell 7.4 or later, with local ports 17880 and 
 ```
 
 The script closes its test processes and prints the report and CSV paths. A 20-second verification run recorded a 94.9 MiB peak sample and 38 successful subscriptions. Full-product Linux measurements, external networking and a two-hour session are planned. [LiveKit benchmarking guide](https://docs.livekit.io/transport/self-hosting/benchmark/)
+
+## Integrated classroom media test
+
+On Windows 11 with the Rust release binary, LiveKit 1.14.1 and Edge 159, two isolated browser contexts completed a real loopback WebRTC lesson. The test checked received audio energy, camera frames, the color of a dedicated shared tab, stopping video in audio-only mode, guest microphone permission and revocation, reconnect and session close.
+
+| Process | Idle working set | Peak sampled working set |
+|---|---:|---:|
+| Classroom | 8.31 MiB | 9.92 MiB |
+| LiveKit | 38.52 MiB | 90.25 MiB |
+
+The successful test took 19.2 seconds with 38 working-set samples at roughly 500 ms intervals. The browser used a synthetic camera and microphone and captured an actual test tab. Browser processes, the OS, TLS and TURN are outside these two process measurements. The table documents the integrated two-participant scenario. [Test setup and reproduction](../docs/media.md)

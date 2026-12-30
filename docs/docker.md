@@ -2,6 +2,8 @@
 
 [فارسی](docker.fa.md)
 
+The base stack runs the classroom and chat. For WebRTC, use the [LiveKit media overlay](media.md).
+
 ## First run
 
 Install Docker with Compose v2 and run commands from the repository root. On Windows, start Docker Desktop in Linux containers mode. Copy `.env.example` to `.env` and check that the host port is free.
