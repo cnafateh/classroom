@@ -1,0 +1,56 @@
+name: Publish tested preview
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Draft prerelease tag, such as v0.1.0
+        required: true
+        type: string
+      checks_run:
+        description: Successful main-branch Checks run ID
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: classroom-prerelease
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ inputs.tag }}
+      CHECKS_RUN: ${{ inputs.checks_run }}
+    steps:
+      - name: Match the draft release to a successful build
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$CHECKS_RUN" =~ ^[0-9]+$ ]]
+          commit="$(gh api "repos/$GH_REPO/actions/runs/$CHECKS_RUN" --jq '. | select(.head_branch == "main" and .event == "push" and .conclusion == "success" and .path == ".github/workflows/checks.yml") | .head_sha')"
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
+          gh release view "$RELEASE_TAG" --json isDraft,isPrerelease,targetCommitish |
+            jq -e --arg commit "$commit" '.isDraft and .isPrerelease and .targetCommitish == $commit'
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53
+        with:
+          name: classroom-linux-amd64
+          path: dist
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.checks_run }}
+      - name: Verify and attach the tested image
+        working-directory: dist
+        run: |
+          sha256sum -c classroom-linux-amd64.tar.gz.sha256
+          gh release upload "$RELEASE_TAG" classroom-linux-amd64.tar.gz classroom-linux-amd64.tar.gz.sha256
+          gh release edit "$RELEASE_TAG" --draft=false --latest=false
