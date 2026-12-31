@@ -30,7 +30,7 @@ Static endpoints serving the browser include `/app.js`, `/media.js`, `/style.css
 | Request | Input and response |
 |---|---|
 | `GET /api/admin/teachers` | Lists teacher IDs and usernames. |
-| `POST /api/admin/teachers` | Accepts `username` and `password`. Returns `201`. |
+| `POST /api/admin/teachers` | Accepts `username` and `password`. Returns `201` with the teacher ID and username. |
 | `GET /api/admin/classes` | Lists `slug`, `title`, `teacher_id`, `password_required` and `live`. |
 | `POST /api/admin/classes` | Accepts `name`, `teacher_id`, `password_required` and an optional `password`. A protected room requires a password on creation. Returns `201` with the managed class. |
 | `POST /api/admin/classes/{slug}` | Accepts the same settings for an idle class. With `password_required: true`, omitting `password` keeps an existing room password. Setting `password_required: false` opens admission. Returns `200` with the managed class. |

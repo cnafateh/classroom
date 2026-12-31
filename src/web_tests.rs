@@ -90,12 +90,10 @@ async fn admin_assigns_teacher_and_controls_guest_password() {
             .0,
         403
     );
-    assert_eq!(
-        request(&server, accounts, &admin, Some(new_teacher.clone()))
-            .await
-            .0,
-        201
-    );
+    let (status, _, created) = request(&server, accounts, &admin, Some(new_teacher.clone())).await;
+    assert_eq!(status, 201);
+    assert_eq!(created["username"], "new-teacher");
+    assert!(created["id"].is_number());
     assert_eq!(
         request(&server, accounts, &admin, Some(new_teacher))
             .await

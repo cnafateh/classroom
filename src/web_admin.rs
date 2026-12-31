@@ -37,7 +37,7 @@ pub(super) async fn admin_add_teacher(
     State(app): State<App>,
     headers: HeaderMap,
     Json(input): Json<Login>,
-) -> ResultApi<StatusCode> {
+) -> ResultApi<(StatusCode, Json<storage::TeacherSummary>)> {
     require_admin(&*app.data()?, &headers)?;
     if !auth::valid_username(&input.username) {
         return Err(bad());
@@ -50,7 +50,13 @@ pub(super) async fn admin_add_teacher(
         return Err(ApiError(StatusCode::CONFLICT, "username_taken"));
     }
     storage::add_teacher(&data.db, &input.username, &hash)?;
-    Ok(StatusCode::CREATED)
+    Ok((
+        StatusCode::CREATED,
+        Json(storage::TeacherSummary {
+            id: data.db.last_insert_rowid(),
+            username: input.username,
+        }),
+    ))
 }
 
 #[derive(Serialize)]

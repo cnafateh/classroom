@@ -30,7 +30,7 @@
 | درخواست | ورودی و نتیجه |
 |---|---|
 | `GET /api/admin/teachers` | فهرست شناسه و نام کاربری مدرس‌ها. |
-| `POST /api/admin/teachers` | `username` و `password` را می‌گیرد و `201` برمی‌گرداند. |
+| `POST /api/admin/teachers` | `username` و `password` را می‌گیرد و `201` همراه شناسه و نام کاربری مدرس برمی‌گرداند. |
 | `GET /api/admin/classes` | فهرست اتاق‌ها با `slug`، `title`، `teacher_id`، `password_required` و `live`. |
 | `POST /api/admin/classes` | `name`، `teacher_id`، `password_required` و `password` اختیاری را می‌گیرد. برای ساخت اتاق رمزدار، رمز لازم است. پاسخ `201` حاوی اتاق ایجادشده است. |
 | `POST /api/admin/classes/{slug}` | همان تنظیمات را برای اتاق غیرفعال می‌گیرد. اگر `password_required: true` باشد، حذف `password` رمز فعلی را حفظ می‌کند. تنظیم `password_required: false` ورود را آزاد می‌کند. پاسخ `200` حاوی اتاق به‌روزشده است. |
