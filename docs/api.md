@@ -2,26 +2,40 @@
 
 [فارسی](api.fa.md) · [System behavior](system.md) · [Architecture and data](architecture.md)
 
-This is the browser API for the implemented 0.2 series. `{slug}` is the invitation identifier. The browser sends the relevant HTTP-only cookie automatically. The configured host is required on requests and POST must carry the configured `Origin`. JSON endpoints expect `Content-Type: application/json` and limit the request body to 8,192 bytes.
+This is the current browser API. `{slug}` is the invitation identifier. The browser sends the relevant HTTP-only cookie automatically. The configured host is required on requests and POST must carry the configured `Origin`. JSON endpoints expect `Content-Type: application/json` and limit the request body to 8,192 bytes.
 
 ## Endpoints
 
 | Request | Identity | Request body | Success |
 |---|---|---|---|
-| `GET /` | Any | — | `200` browser page for teacher sign-in or dashboard |
+| `GET /` | Any | — | `200` browser page for staff sign-in or their dashboard |
 | `GET /class/{slug}` | Any | — | `200` browser shell. Class lookup happens in the API. |
 | `GET /healthz` | Any | — | `204` HTTP process probe. Use a media connection check to verify SFU. |
 | `POST /api/login` | Any | `{"username":"teacher-name","password":"..."}` | `204` plus `teacher` cookie scoped to `/` |
-| `POST /api/logout` | Current teacher cookie if present | Browser sends `{}` | `204`, invalidates the presented teacher login and clears its cookie |
+| `POST /api/logout` | Current staff cookie if present | Browser sends `{}` | `204`, invalidates the presented staff login and clears its cookie |
 | `GET /api/classes` | Signed-in teacher | — | `200` array of teacher's classes, newest first. Each has `slug` and `title`. |
 | `POST /api/classes` | Signed-in teacher | `{"name":"Class title"}` | `201` with `slug` and `title` |
 | `GET /api/classes/{slug}` | Any. Response depends on identity. | — | `200` class view |
-| `POST /api/classes/{slug}/join` | Visitor or existing guest for this class. The owner uses teacher access. | `{"name":"Display name"}` | `204` plus `guest` cookie scoped to `/api/classes/{slug}`. A valid existing guest cookie is reused. |
+| `POST /api/classes/{slug}/join` | Visitor or existing guest for this class. The owner uses teacher access. | `{"name":"Display name","password":"..."}` for a password-protected class. Omit `password` for open classes. | `204` plus `guest` cookie scoped to `/api/classes/{slug}`. A valid existing guest cookie is reused. |
 | `POST /api/classes/{slug}/action` | Owner or guest, depending on the action | `action`, optional `generation`, fields shown below | `204` |
 | `POST /api/classes/{slug}/media` | Owner or current guest in a live lesson, with media configured | `{"generation":"..."}` | `200` with `url` and `token` for LiveKit |
 | `POST /api/classes/{slug}/media/microphone` | Current guest with the speaking turn and a connected SFU identity | `{"generation":"..."}` | `204` after applying microphone-only publishing permission |
 
 Static endpoints serving the browser include `/app.js`, `/media.js`, `/style.css`, `/fonts/vazirmatn.woff2` and the versioned LiveKit SDK under `/vendor/`.
+
+## Administration
+
+`GET /api/profile` returns the current staff role (`admin` or `teacher`). The following routes require an administrator session.
+
+| Request | Input and response |
+|---|---|
+| `GET /api/admin/teachers` | Lists teacher IDs and usernames. |
+| `POST /api/admin/teachers` | Accepts `username` and `password`. Returns `201`. |
+| `GET /api/admin/classes` | Lists `slug`, `title`, `teacher_id`, `password_required` and `live`. |
+| `POST /api/admin/classes` | Accepts `name`, `teacher_id`, `password_required` and an optional `password`. A protected room requires a password on creation. Returns `201` with the managed class. |
+| `POST /api/admin/classes/{slug}` | Accepts the same settings for an idle class. With `password_required: true`, omitting `password` keeps an existing room password. Setting `password_required: false` opens admission. Returns `200` with the managed class. |
+
+Staff and room passwords have 12 to 128 characters and a limit of 512 bytes. The API returns `password_length` or `invalid_teacher` with `400`, `username_taken` or `class_is_live` with `409`, and `class_password_required` with `403` for a missing or incorrect room password. Password checks share two concurrent hashing slots. Protected admission allows up to 120 recorded password attempts per minute per process.
 
 ## Class view
 
@@ -32,6 +46,7 @@ Static endpoints serving the browser include `/app.js`, `/media.js`, `/style.css
 | `name` | The current guest's display name, or `null`. |
 | `queue`, `people` | Owner-only arrays of `{id, name}`. The server omits empty arrays. |
 | `speaking`, `speaker` | `speaking` indicates that the current guest has the turn. `speaker` holds the current guest ID for the owner and is `null` otherwise. |
+| `password_required`, `attendee_count` | Whether guest admission requires a password and the number of guests. The count is visible to the teacher and admitted guests. |
 | `hand_raised` | Whether the current guest has a pending request to speak. |
 | `generation` | Active lesson identifier for the owner and admitted guests, otherwise `null`. |
 | `media_enabled` | Whether Classroom has a media configuration. |

@@ -26,6 +26,9 @@ use crate::{
 #[path = "web_media.rs"]
 mod media_routes;
 use media_routes::{expire_media_guests, media_microphone, media_ticket, synchronize_media};
+#[path = "web_admin.rs"]
+mod admin_routes;
+use admin_routes::{admin_add_teacher, admin_classes, admin_create, admin_edit, admin_teachers};
 
 #[cfg(test)]
 #[path = "web_tests.rs"]
@@ -34,7 +37,7 @@ mod tests;
 const TEACHER_TTL: Duration = Duration::from_secs(8 * 60 * 60);
 const GUEST_TTL: Duration = Duration::from_secs(90);
 const LOGIN_WINDOW: Duration = Duration::from_secs(60);
-const MAX_CLASSES_PER_TEACHER: usize = 100;
+const MAX_CLASSES_PER_TEACHER: i64 = 100;
 
 pub struct Config {
     pub bind: SocketAddr,
@@ -137,9 +140,10 @@ struct App {
 struct Data {
     db: Connection,
     rooms: HashMap<i64, LiveRoom>,
-    teachers: HashMap<String, (i64, Instant)>,
+    teachers: HashMap<String, (storage::Staff, Instant)>,
     guests: HashMap<String, Guest>,
     login_attempts: VecDeque<Instant>,
+    guest_attempts: VecDeque<Instant>,
     next_guest: u64,
 }
 
@@ -238,13 +242,23 @@ impl Data {
             .retain(|_, live| live.ever_started || live.room.students().next().is_some());
         self.login_attempts
             .retain(|at| now.duration_since(*at) < LOGIN_WINDOW);
+        self.guest_attempts
+            .retain(|at| now.duration_since(*at) < LOGIN_WINDOW);
     }
 
-    fn teacher(&self, headers: &HeaderMap) -> ResultApi<i64> {
+    fn staff(&self, headers: &HeaderMap) -> ResultApi<storage::Staff> {
         cookie(headers, "teacher")
             .and_then(|token| self.teachers.get(token))
             .map(|(id, _)| *id)
             .ok_or_else(unauthorized)
+    }
+
+    fn teacher(&self, headers: &HeaderMap) -> ResultApi<i64> {
+        let staff = self.staff(headers)?;
+        if staff.admin {
+            return Err(forbidden());
+        }
+        Ok(staff.id)
     }
 
     fn live(&mut self, class: &storage::Class) -> &mut LiveRoom {
@@ -401,6 +415,14 @@ async fn logout(State(app): State<App>, headers: HeaderMap) -> ResultApi<(Header
     Ok((cookie, StatusCode::NO_CONTENT))
 }
 
+async fn profile(State(app): State<App>, headers: HeaderMap) -> ResultApi<Response> {
+    let staff = app.data()?.staff(&headers)?;
+    Ok(
+        Json(serde_json::json!({ "role": if staff.admin { "admin" } else { "teacher" } }))
+            .into_response(),
+    )
+}
+
 async fn classes(
     State(app): State<App>,
     headers: HeaderMap,
@@ -432,7 +454,7 @@ async fn create(
     let slug = auth::random_id::<16>().map_err(|_| internal())?;
     let data = app.data()?;
     let who = data.teacher(&headers)?;
-    if storage::classes(&data.db, who)?.len() >= MAX_CLASSES_PER_TEACHER {
+    if storage::class_count(&data.db, who)? >= MAX_CLASSES_PER_TEACHER {
         return Err(busy());
     }
     Ok((
@@ -441,15 +463,56 @@ async fn create(
     ))
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Join {
+    name: String,
+    password: Option<String>,
+}
+
 async fn join(
     State(app): State<App>,
     Path(slug): Path<String>,
     headers: HeaderMap,
-    Json(input): Json<Named>,
+    Json(input): Json<Join>,
 ) -> ResultApi<(HeaderMap, StatusCode)> {
     let name = clean_text(&input.name, 64)?;
+    let checked_hash = storage::class(&app.data()?.db, &slug)?
+        .ok_or_else(missing)?
+        .password_hash;
+    let password_error = || ApiError(StatusCode::FORBIDDEN, "class_password_required");
+    if let Some(hash) = checked_hash.clone() {
+        let password = input
+            .password
+            .filter(|value| auth::valid_password(value))
+            .ok_or_else(password_error)?;
+        let slot = app
+            .login_slots
+            .clone()
+            .try_acquire_owned()
+            .map_err(|_| busy())?;
+        {
+            let mut data = app.data()?;
+            if data.guest_attempts.len() >= 120 {
+                return Err(busy());
+            }
+            data.guest_attempts.push_back(Instant::now());
+        }
+        let verified = tokio::task::spawn_blocking(move || {
+            let _slot = slot;
+            auth::verify(&password, &hash)
+        })
+        .await
+        .map_err(|_| internal())?;
+        if !verified {
+            return Err(password_error());
+        }
+    }
     let mut data = app.data()?;
     let class = storage::class(&data.db, &slug)?.ok_or_else(missing)?;
+    if class.password_hash != checked_hash {
+        return Err(ApiError(StatusCode::CONFLICT, "room_changed"));
+    }
     if data.teacher(&headers).ok() == Some(class.teacher) {
         return Err(forbidden());
     }
@@ -509,6 +572,8 @@ struct Person<'a> {
 #[derive(Serialize)]
 struct View<'a> {
     title: &'a str,
+    password_required: bool,
+    attendee_count: usize,
     status: &'static str,
     role: &'static str,
     name: Option<&'a str>,
@@ -576,6 +641,12 @@ async fn view(
     let speaker = live.and_then(|live| live.room.speaker());
     Ok(Json(View {
         title: &class.title,
+        password_required: class.password_hash.is_some(),
+        attendee_count: if visible {
+            live.map_or(0, |live| live.room.students().count())
+        } else {
+            0
+        },
         status: if active.is_some() {
             "live"
         } else if live.is_some_and(|live| live.ever_started) {
@@ -664,8 +735,8 @@ fn apply_command(
     let Command { generation, action } = command;
     let mut data = app.data()?;
     let class = storage::class(&data.db, slug)?.ok_or_else(missing)?;
-    let signed_in = data.teacher(headers).ok();
-    let host = signed_in == Some(class.teacher);
+    let signed_in = data.staff(headers).ok();
+    let host = signed_in.is_some_and(|staff| !staff.admin && staff.id == class.teacher);
     let student = guest(&mut data, headers, class.id);
     if !host && student.is_none() {
         return Err(if signed_in.is_some() {
@@ -834,6 +905,7 @@ pub fn app(config: Config, db: Connection) -> Result<Router, Box<dyn std::error:
             teachers: HashMap::new(),
             guests: HashMap::new(),
             login_attempts: VecDeque::new(),
+            guest_attempts: VecDeque::new(),
             next_guest: 0,
         })),
         dummy_hash: dummy_hash.into(),
@@ -876,6 +948,15 @@ pub fn app(config: Config, db: Connection) -> Result<Router, Box<dyn std::error:
                 )
             }),
         )
+        .route(
+            "/admin.js",
+            get(|| async {
+                (
+                    [(header::CONTENT_TYPE, "text/javascript; charset=utf-8")],
+                    include_str!("../web/admin.js"),
+                )
+            }),
+        )
         .route("/vendor/livekit-client-2.26.3.js", get(media_sdk_asset))
         .route(
             "/style.css",
@@ -898,6 +979,13 @@ pub fn app(config: Config, db: Connection) -> Result<Router, Box<dyn std::error:
         .route("/healthz", get(|| async { StatusCode::NO_CONTENT }))
         .route("/api/login", post(login))
         .route("/api/logout", post(logout))
+        .route("/api/profile", get(profile))
+        .route(
+            "/api/admin/teachers",
+            get(admin_teachers).post(admin_add_teacher),
+        )
+        .route("/api/admin/classes", get(admin_classes).post(admin_create))
+        .route("/api/admin/classes/{slug}", post(admin_edit))
         .route("/api/classes", get(classes).post(create))
         .route("/api/classes/{slug}", get(view))
         .route("/api/classes/{slug}/join", post(join))

@@ -14,7 +14,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
         PathBuf::from(env::var_os("CLASSROOM_DB").unwrap_or_else(|| "classroom.db".into()));
     let arguments = env::args().skip(1).collect::<Vec<_>>();
     match arguments.as_slice() {
-        [command, username] if command == "add-teacher" => {
+        [command, username] if matches!(command.as_str(), "add-teacher" | "add-admin") => {
             if !auth::valid_username(username) {
                 return Err(
                     "Username must have 3 to 40 lowercase ASCII letters, digits or hyphens".into(),
@@ -22,10 +22,18 @@ async fn main() -> Result<(), Box<dyn Error>> {
             }
             let password = rpassword::prompt_password("Password: ")?;
             let confirm = rpassword::prompt_password("Confirm password: ")?;
-            add_teacher(&db_path, username, &password, &confirm)?;
-            println!("Teacher added.");
+            add_staff(
+                &db_path,
+                username,
+                &password,
+                &confirm,
+                command == "add-admin",
+            )?;
         }
-        [command, username, mode] if command == "add-teacher" && mode == "--password-stdin" => {
+        [command, username, mode]
+            if matches!(command.as_str(), "add-teacher" | "add-admin")
+                && mode == "--password-stdin" =>
+        {
             if !auth::valid_username(username) {
                 return Err("Invalid username".into());
             }
@@ -35,8 +43,13 @@ async fn main() -> Result<(), Box<dyn Error>> {
                 .next()
                 .transpose()?
                 .ok_or("No password")?;
-            add_teacher(&db_path, username, &password, &password)?;
-            println!("Teacher added.");
+            add_staff(
+                &db_path,
+                username,
+                &password,
+                &password,
+                command == "add-admin",
+            )?;
         }
         [command] if command == "serve" => {
             let config = web::Config::from_env()?;
@@ -48,26 +61,31 @@ async fn main() -> Result<(), Box<dyn Error>> {
         [command] if command == "healthcheck" => web::Config::from_env()?.probe()?,
         _ => {
             return Err(
-                "Usage: classroom-core serve | healthcheck | add-teacher USERNAME [--password-stdin]".into(),
+                "Usage: classroom-core serve | healthcheck | add-teacher USERNAME [--password-stdin] | add-admin USERNAME [--password-stdin]".into(),
             );
         }
     }
     Ok(())
 }
 
-fn add_teacher(
+fn add_staff(
     path: &std::path::Path,
     username: &str,
     password: &str,
     confirmation: &str,
+    admin: bool,
 ) -> Result<(), Box<dyn Error>> {
-    if password != confirmation
-        || !(12..=128).contains(&password.chars().count())
-        || password.len() > 512
-    {
+    if password != confirmation || !auth::valid_password(password) {
         return Err("Passwords must match and contain 12 to 128 characters".into());
     }
     let hash = auth::hash_password(password)?;
-    storage::add_teacher(&storage::open(path)?, username, &hash)?;
+    let db = storage::open(path)?;
+    if admin {
+        storage::add_staff(&db, username, &hash, true)?;
+        println!("Administrator added.");
+    } else {
+        storage::add_teacher(&db, username, &hash)?;
+        println!("Teacher added.");
+    }
     Ok(())
 }
