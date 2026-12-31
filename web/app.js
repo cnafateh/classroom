@@ -12,6 +12,11 @@ const numbers = new Intl.NumberFormat('fa');
 const errors = {
   login_required: 'نام کاربری یا رمز عبور را بررسی کنید.',
   invalid_input: 'اطلاعات واردشده معتبر نیست.',
+  invalid_teacher: 'یک حساب مدرس برای اتاق انتخاب کنید.',
+  username_taken: 'این نام کاربری قبلاً ثبت شده است.',
+  password_length: 'رمز باید ۱۲ تا ۱۲۸ نویسه داشته باشد.',
+  class_password_required: 'رمز اتاق را وارد کنید یا رمز را بررسی کنید.',
+  class_is_live: 'تنظیمات اتاق بعد از پایان جلسه قابل ویرایش است.',
   forbidden: 'به این کار دسترسی ندارید.',
   room_full: 'ظرفیت کلاس تکمیل شده است.',
   room_changed: 'وضعیت جلسه تغییر کرده است. دوباره تلاش کنید.',
@@ -45,12 +50,13 @@ function mount(name) {
   chatSignature = undefined;
   main.removeAttribute('aria-busy');
   main.replaceChildren(document.querySelector('#' + name).content.cloneNode(true));
-  logout.hidden = name !== 'dashboard';
+  logout.hidden = name !== 'dashboard' && name !== 'admin';
   return true;
 }
 
 function report(error) {
-  feedback.textContent = error instanceof TypeError
+  const target = document.querySelector('dialog[open] [role="alert"]') || feedback;
+  target.textContent = error instanceof TypeError
     ? 'ارتباط با سرور برقرار نشد. اتصال را بررسی کنید.'
     : error.message;
 }
@@ -62,6 +68,8 @@ function bindForm(form, task) {
     if (button.disabled) return;
     button.disabled = true;
     feedback.textContent = '';
+    const alert = form.querySelector('[role="alert"]');
+    if (alert) alert.textContent = '';
     try { await task(new FormData(form)); }
     catch (error) { report(error); }
     finally { button.disabled = false; }
@@ -88,12 +96,11 @@ function makeButton(label, task) {
   return button;
 }
 
-async function dashboard() {
-  let list;
-  try { list = await api('/api/classes'); }
+async function dashboard(profile) {
+  try { profile ??= await api('/api/profile'); }
   catch (error) {
     if (error.code !== 401) throw error;
-    const signedOut = mode === 'dashboard';
+    const signedOut = mode === 'dashboard' || mode === 'admin';
     if (!mount('login')) return;
     if (signedOut) main.querySelector('h1').focus();
     const password = document.querySelector('#password');
@@ -106,19 +113,27 @@ async function dashboard() {
     };
     bindForm(document.querySelector('#login-form'), async data => {
       await api('/api/login', Object.fromEntries(data));
+      const identity = await api('/api/profile');
       const target = new URLSearchParams(location.search).get('next');
-      if (classPath.test(target || '')) location.assign(target);
-      else await dashboard();
+      if (identity.role === 'teacher' && classPath.test(target || '')) location.assign(target);
+      else await dashboard(identity);
     });
     return;
   }
   const signedIn = mode === 'login';
-  mount('dashboard');
+  const admin = profile.role === 'admin';
+  mount(admin ? 'admin' : 'dashboard');
   if (signedIn) main.querySelector('h1').focus();
   bindAction(logout, async () => {
     await api('/api/logout', {});
     await dashboard();
   });
+  if (admin) {
+    const { initAdmin } = await import('./admin.js');
+    await initAdmin({ api, bindAction, bindForm });
+    return;
+  }
+  const list = await api('/api/classes');
   bindForm(document.querySelector('#create-form'), async data => {
     const created = await api('/api/classes', { name: data.get('name') });
     location.href = '/class/' + created.slug;
@@ -175,6 +190,22 @@ function confirmAction(trigger, title, description, label) {
 
 function initRoom() {
   const root = document.querySelector('.lesson');
+  const layout = root.querySelector('.live-layout');
+  const panes = root.querySelectorAll('[data-room-pane]');
+  for (const button of panes) button.onclick = () => {
+    layout.dataset.pane = button.dataset.roomPane;
+    for (const item of panes) item.setAttribute('aria-pressed', String(item === button));
+  };
+  const focus = root.querySelector('#focus-stage');
+  focus.onclick = () => {
+    const active = layout.toggleAttribute('data-focus');
+    focus.setAttribute('aria-pressed', String(active));
+    focus.textContent = active ? 'نمای کامل کلاس' : 'تمرکز روی ارائه';
+  };
+  const stage = root.querySelector('#presentation-stage');
+  const fullscreen = root.querySelector('#fullscreen-stage');
+  fullscreen.hidden = !document.fullscreenEnabled || !stage.requestFullscreen;
+  bindAction(fullscreen, () => stage.requestFullscreen());
   root.querySelector('#invite-link').value = location.origin + location.pathname;
   bindAction(root.querySelector('#copy-invite'), copyInvite);
   bindAction(root.querySelector('#invite-live'), copyInvite);
@@ -208,6 +239,8 @@ function updateRoom(view) {
   document.title = view.title + ' · کلاس آنلاین';
   document.querySelector('#return-to-classes').hidden = !teacher;
   document.querySelector('#role-label').textContent = teacher ? 'مدرس' : 'مهمان';
+  document.querySelector('#room-attendance').textContent = numbers.format(view.attendee_count) + ' مهمان';
+  document.querySelector('#my-display-name').textContent = teacher ? '' : 'شما · ' + view.name;
   const status = document.querySelector('#status');
   const statusText = { live: 'در حال برگزاری', ended: 'جلسه پایان یافت', waiting: 'در انتظار مدرس' }[view.status];
   if (status.textContent !== statusText) status.textContent = statusText;
@@ -227,6 +260,7 @@ function updateRoom(view) {
   lobby.querySelector('.leave-lesson').hidden = teacher;
   lobby.querySelector('.device-check').hidden = !view.media_enabled;
   document.querySelector('#teacher-tools').hidden = !teacher;
+  document.querySelector('#camera-pod').hidden = !view.media_enabled;
   document.querySelector('#invite-live').hidden = !teacher;
   document.querySelector('#end-lesson').hidden = !teacher;
   document.querySelector('#leave-live').hidden = teacher;
@@ -452,11 +486,16 @@ async function refresh() {
     if (mount('join')) {
       document.querySelector('#teacher-entry').href = '/?next=' + encodeURIComponent(location.pathname);
       bindForm(document.querySelector('#join-form'), async data => {
-        await api(room + '/join', { name: data.get('name') });
+        await api(room + '/join', Object.fromEntries(data));
         if (deviceDialog.open) deviceDialog.close();
         await refresh();
       });
     }
+    const password = document.querySelector('#join-password');
+    const secret = password.querySelector('input');
+    password.hidden = !view.password_required;
+    secret.disabled = !view.password_required;
+    secret.required = view.password_required;
     const title = document.querySelector('#class-title');
     title.textContent = view.title;
     if (left) title.focus();
