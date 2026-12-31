@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>کلاس آنلاین</title>
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
   <link rel="preload" href="/fonts/vazirmatn.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/app.js"></script>
@@ -21,27 +22,19 @@
 
   <template id="login">
     <section class="auth card" aria-labelledby="login-title">
-      <div class="auth-content">
-        <h1 id="login-title" tabindex="-1">ورود مدرس</h1>
-        <p class="muted">برای ساخت و مدیریت کلاس وارد شوید.</p>
-        <form id="login-form">
-          <label>نام کاربری<input name="username" dir="ltr" autocomplete="username" required maxlength="40"></label>
+      <h1 id="login-title" tabindex="-1">ورود مدرس</h1>
+      <form id="login-form">
+        <label>نام کاربری<input name="username" dir="ltr" autocomplete="username" required maxlength="40"></label>
+        <div class="password-field">
           <label for="password">رمز عبور</label>
           <div class="field-action">
             <input id="password" name="password" dir="ltr" type="password" autocomplete="current-password" required maxlength="128">
             <button class="quiet" type="button" id="show-password" aria-pressed="false" aria-controls="password">نمایش</button>
           </div>
-          <button type="submit">ورود</button>
-        </form>
-        <p class="auth-note">به‌عنوان مهمان، لینک دعوتی را که از مدرس گرفته‌اید باز کنید.</p>
-      </div>
-      <div class="auth-art" aria-hidden="true">
-        <div class="art-window">
-          <div class="art-top"><i></i><i></i><i></i></div>
-          <div class="art-body"><div class="art-stage"><span class="icon icon-room"></span></div><div class="art-side"><i></i><i></i><i></i></div></div>
-          <div class="art-tools"><span class="icon icon-mic"></span><span class="icon icon-camera"></span><span class="icon icon-screen"></span></div>
         </div>
-      </div>
+        <button type="submit">ورود</button>
+      </form>
+      <p class="auth-note">مهمان‌ها از طریق لینک دعوت وارد کلاس می‌شوند.</p>
     </section>
   </template>
 
@@ -49,11 +42,9 @@
     <section class="dashboard">
       <div class="page-heading">
         <h1 tabindex="-1">کلاس‌های من</h1>
-        <p class="muted">کلاس بسازید، لینک دعوت را بفرستید و جلسه را شروع کنید.</p>
       </div>
       <div class="dashboard-grid">
         <section class="card section-card create" aria-labelledby="create-title">
-          <span class="feature-icon icon icon-plus" aria-hidden="true"></span>
           <h2 id="create-title">کلاس جدید</h2>
           <form id="create-form">
             <label>عنوان کلاس<input name="name" required maxlength="100" placeholder="مثلاً مبانی برنامه‌نویسی" dir="auto"></label>
@@ -61,10 +52,7 @@
           </form>
         </section>
         <section class="card section-card" aria-labelledby="classes-title">
-          <div class="section-heading">
-            <h2 id="classes-title">فهرست کلاس‌ها</h2>
-            <span id="class-count" class="pill"></span>
-          </div>
+          <h2 id="classes-title">فهرست کلاس‌ها</h2>
           <p id="classes-empty" class="empty" hidden>هنوز کلاسی ندارید. از بخش کلاس جدید شروع کنید.</p>
           <ul id="classes" class="list classes"></ul>
         </section>
@@ -74,8 +62,6 @@
 
   <template id="join">
     <section class="card entry" aria-labelledby="class-title">
-      <span class="feature-icon icon icon-room" aria-hidden="true"></span>
-      <p class="eyebrow">دعوت به کلاس</p>
       <h1 id="class-title" tabindex="-1"></h1>
       <p id="join-description" class="muted">نامی را وارد کنید که مدرس و مهمان‌ها در کلاس می‌بینند.</p>
       <p id="join-ended" class="inline-status" hidden>جلسه پایان یافت.</p>
@@ -97,10 +83,9 @@
           <a id="return-to-classes" href="/" hidden>کلاس‌های من</a>
           <h1 id="room-title" tabindex="-1"></h1>
         </div>
-        <div class="room-labels"><span id="role-label" class="pill"></span><span id="status" class="pill status" role="status"></span></div>
+        <div class="room-labels"><span id="role-label"></span><span id="status" class="status" role="status"></span></div>
       </header>
       <section class="card lobby" id="lobby" aria-labelledby="lobby-title">
-        <span class="feature-icon icon icon-room" aria-hidden="true"></span>
         <h2 id="lobby-title" tabindex="-1"></h2>
         <p id="lobby-hint" class="muted"></p>
         <div id="lobby-invite">
@@ -163,7 +148,7 @@
           <section class="teacher-tools" id="teacher-tools" aria-labelledby="queue-title" hidden>
             <div class="section-heading">
               <h2 id="queue-title">نوبت صحبت</h2>
-              <span id="queue-count" class="pill"></span>
+              <span id="queue-count" class="muted small" hidden></span>
             </div>
             <p id="queue-empty" class="muted small">درخواستی در صف نیست.</p>
             <ul id="queue" class="list roster"></ul>

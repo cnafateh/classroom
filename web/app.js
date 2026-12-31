@@ -123,7 +123,6 @@ async function dashboard() {
     const created = await api('/api/classes', { name: data.get('name') });
     location.href = '/class/' + created.slug;
   });
-  document.querySelector('#class-count').textContent = numbers.format(list.length) + ' کلاس';
   document.querySelector('#classes-empty').hidden = list.length > 0;
   document.querySelector('#classes').replaceChildren(...list.map(item => {
     const li = document.createElement('li');
@@ -275,7 +274,9 @@ function updateRoster(view) {
   const waiting = queue.map(person => ({ key: String(person.id), name: person.name, id: person.id }));
   const active = people.find(person => person.id === view.speaker);
   if (active) waiting.unshift({ key: 'speaker-' + active.id, name: active.name });
-  document.querySelector('#queue-count').textContent = numbers.format(queue.length) + ' در صف';
+  const count = document.querySelector('#queue-count');
+  count.textContent = numbers.format(queue.length) + ' در صف';
+  count.hidden = queue.length === 0;
   document.querySelector('#queue-empty').hidden = waiting.length > 0;
   document.querySelector('#people-summary').textContent = 'شرکت‌کنندگان (' + numbers.format(people.length) + ')';
   document.querySelector('#people-empty').hidden = people.length > 0;
