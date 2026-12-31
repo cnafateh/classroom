@@ -48,9 +48,16 @@ jobs:
           path: dist
           github-token: ${{ github.token }}
           run-id: ${{ inputs.checks_run }}
-      - name: Verify and attach the tested image
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53
+        with:
+          name: classroom-media-linux-amd64
+          path: dist
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.checks_run }}
+      - name: Verify and attach the tested packages
         working-directory: dist
         run: |
           sha256sum -c classroom-linux-amd64.tar.gz.sha256
-          gh release upload "$RELEASE_TAG" classroom-linux-amd64.tar.gz classroom-linux-amd64.tar.gz.sha256
+          sha256sum -c classroom-media-linux-amd64.tar.gz.sha256
+          gh release upload "$RELEASE_TAG" classroom-linux-amd64.tar.gz classroom-linux-amd64.tar.gz.sha256 classroom-media-linux-amd64.tar.gz classroom-media-linux-amd64.tar.gz.sha256
           gh release edit "$RELEASE_TAG" --draft=false --latest=false

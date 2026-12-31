@@ -91,10 +91,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
-      COMPOSE_ENV_FILES: .env.example
-      COMPOSE_FILE: compose.yml:compose.media.yml
+      COMPOSE_FILE: compose.yml:compose.media.yml:compose.package.yml
       COMPOSE_PROJECT_NAME: classroom-media-ci
-      CLASSROOM_IMAGE: classroom:media-ci
       CLASSROOM_HOST_PORT: 3120
       CLASSROOM_ORIGIN: http://127.0.0.1:3120
       CLASSROOM_TEST_URL: http://127.0.0.1:3120
@@ -102,19 +100,36 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - name: Build and start the media stack
+      - name: Assemble the release bundle
+        env:
+          COMPOSE_ENV_FILES: .env.example
+          COMPOSE_FILE: compose.yml:compose.media.yml
+          CLASSROOM_IMAGE: classroom:media-ci
         run: |
+          docker compose build classroom
+          docker compose pull livekit
+          bash packaging/build-media-bundle.sh "$RUNNER_TEMP/classroom-bundle"
+      - name: Import and start the packaged stack
+        working-directory: ${{ runner.temp }}/classroom-bundle
+        run: |
+          sha256sum -c classroom-media-linux-amd64.tar.gz.sha256
+          mkdir -p extracted
+          tar -xzf classroom-media-linux-amd64.tar.gz -C extracted
+          cd extracted/classroom-media-linux-amd64
+          cp .env.example .env
           umask 077
-          export CLASSROOM_MEDIA_KEYS_PATH="$RUNNER_TEMP/classroom-media-keys.json"
-          printf 'CLASSROOM_MEDIA_KEYS_PATH=%s\n' "$CLASSROOM_MEDIA_KEYS_PATH" >> "$GITHUB_ENV"
           key="$(openssl rand -hex 32)"
           echo "::add-mask::$key"
-          printf '{"classroom":"%s"}\n' "$key" > "$CLASSROOM_MEDIA_KEYS_PATH"
-          sudo chown 65532:65532 "$CLASSROOM_MEDIA_KEYS_PATH"
-          docker compose config --quiet
-          docker compose up --build -d --wait
+          printf '{"classroom":"%s"}\n' "$key" > .env.livekit-keys.json
+          sudo chown 65532:65532 .env.livekit-keys.json
+          docker compose config --format json | jq -e '.services.classroom.build == null' >/dev/null
+          mapfile -t images < <(docker compose config --images)
+          docker image rm "${images[@]}"
+          docker image load -i images.tar.gz
+          docker compose up -d --no-build --pull never --wait
           curl --fail --silent --show-error --retry 10 --retry-connrefused http://127.0.0.1:17880/ >/dev/null
       - name: Provision disposable teacher
+        working-directory: ${{ runner.temp }}/classroom-bundle/extracted/classroom-media-linux-amd64
         run: |
           password="$(openssl rand -hex 24)"
           echo "::add-mask::$password"
@@ -128,9 +143,23 @@ jobs:
           npm ci --ignore-scripts
           npx playwright install --with-deps chromium
           xvfb-run -a npm run test:media
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: classroom-media-linux-amd64
+          path: |
+            ${{ runner.temp }}/classroom-bundle/classroom-media-linux-amd64.tar.gz
+            ${{ runner.temp }}/classroom-bundle/classroom-media-linux-amd64.tar.gz.sha256
+          if-no-files-found: error
+          compression-level: 0
       - name: Inspect failures
         if: failure()
-        run: docker compose logs --tail=100
+        run: |
+          if cd "$RUNNER_TEMP/classroom-bundle/extracted/classroom-media-linux-amd64"; then
+            docker compose logs --tail=100
+          fi
       - name: Remove isolated test stack
         if: always()
-        run: docker compose down -v
+        run: |
+          if cd "$RUNNER_TEMP/classroom-bundle/extracted/classroom-media-linux-amd64"; then
+            docker compose down -v
+          fi
