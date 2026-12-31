@@ -2,11 +2,11 @@
 
 [فارسی](INSTALL.fa.md)
 
-The archive contains prebuilt Linux amd64 images for Classroom and LiveKit, the Compose files and an environment template. Use Docker Compose 2.24.4 or newer. On Windows, start Docker Desktop in Linux containers mode.
+The archive contains prebuilt Linux amd64 images for Classroom and LiveKit, the Compose files and an environment template. Use Docker Compose 2.24.4 or newer. On Windows, start Docker Desktop with its WSL 2 backend and Linux containers.
 
 ## Windows with Docker Desktop
 
-Run from the download directory in PowerShell 7. The bridge overlay binds the web and media ports to the local machine.
+Run from the download directory in PowerShell 7. The web and signaling ports use loopback. The WebRTC ports use the host's private WSL adapter.
 
 ```powershell
 $bundle = 'classroom-media-linux-amd64.tar.gz'
@@ -15,6 +15,11 @@ if ((Get-FileHash $bundle -Algorithm SHA256).Hash -ne $expected) { throw 'Checks
 tar -xzf $bundle
 Set-Location classroom-media-linux-amd64
 Copy-Item .env.example .env
+$bridgeIp = Get-NetIPAddress -AddressFamily IPv4 |
+  Where-Object { $_.InterfaceAlias -like 'vEthernet (WSL*' -and $_.AddressState -eq 'Preferred' } |
+  Select-Object -First 1 -ExpandProperty IPAddress
+if (!$bridgeIp) { throw 'Start Docker Desktop with its WSL 2 backend and check the WSL adapter' }
+Add-Content .env "LIVEKIT_BRIDGE_HOST_IP=$bridgeIp"
 $key = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32)).ToLowerInvariant()
 @{classroom = $key} | ConvertTo-Json -Compress | Set-Content -Encoding utf8 .env.livekit-keys.json
 docker image load -i images.tar.gz

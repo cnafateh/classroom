@@ -2,11 +2,11 @@
 
 [English](INSTALL.md)
 
-بسته شامل ایمیج‌های آمادهٔ Classroom و LiveKit برای لینوکس amd64، فایل‌های Compose و الگوی تنظیمات محیط است. از Docker Compose نسخهٔ ۲٫۲۴٫۴ یا جدیدتر استفاده کن. در ویندوز، Docker Desktop را در حالت کانتینر لینوکسی اجرا کن.
+بسته شامل ایمیج‌های آمادهٔ Classroom و LiveKit برای لینوکس amd64، فایل‌های Compose و الگوی تنظیمات محیط است. از Docker Compose نسخهٔ ۲٫۲۴٫۴ یا جدیدتر استفاده کن. در ویندوز، Docker Desktop را با WSL 2 و در حالت کانتینر لینوکسی اجرا کن.
 
 ## ویندوز با Docker Desktop
 
-دستورها را در PowerShell 7 و از پوشهٔ دانلود اجرا کن. فایل Compose مخصوص شبکهٔ bridge پورت‌های وب و رسانه را روی همان دستگاه در دسترس می‌گذارد.
+دستورها را در PowerShell 7 و از پوشهٔ دانلود اجرا کن. پورت وب و سیگنال‌دهی روی loopback و پورت‌های WebRTC روی رابط مجازی خصوصی WSL در دسترس‌اند.
 
 ```powershell
 $bundle = 'classroom-media-linux-amd64.tar.gz'
@@ -15,6 +15,11 @@ if ((Get-FileHash $bundle -Algorithm SHA256).Hash -ne $expected) { throw 'Checks
 tar -xzf $bundle
 Set-Location classroom-media-linux-amd64
 Copy-Item .env.example .env
+$bridgeIp = Get-NetIPAddress -AddressFamily IPv4 |
+  Where-Object { $_.InterfaceAlias -like 'vEthernet (WSL*' -and $_.AddressState -eq 'Preferred' } |
+  Select-Object -First 1 -ExpandProperty IPAddress
+if (!$bridgeIp) { throw 'Start Docker Desktop with its WSL 2 backend and check the WSL adapter' }
+Add-Content .env "LIVEKIT_BRIDGE_HOST_IP=$bridgeIp"
 $key = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32)).ToLowerInvariant()
 @{classroom = $key} | ConvertTo-Json -Compress | Set-Content -Encoding utf8 .env.livekit-keys.json
 docker image load -i images.tar.gz

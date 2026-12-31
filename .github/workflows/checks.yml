@@ -91,6 +91,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
+      fail-fast: false
       matrix:
         network: [host, bridge]
     env:
@@ -103,6 +104,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: Resolve the local bridge address
+        if: matrix.network == 'bridge'
+        run: |
+          bridge_ip="$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')"
+          test -n "$bridge_ip"
+          printf 'LIVEKIT_BRIDGE_HOST_IP=%s\n' "$bridge_ip" >> "$GITHUB_ENV"
       - name: Assemble the release bundle
         env:
           COMPOSE_ENV_FILES: .env.example
