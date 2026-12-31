@@ -14,7 +14,11 @@ Classroom authorizes the teacher and guests. A separate LiveKit SFU forwards Web
 
 The sender camera defaults to a 640 × 360 capture target at 20 fps and a 350 kbit/s video target. The screen defaults to 1280 × 720 at 12 fps, with one layer and a 900 kbit/s video target. The browser uses adaptive video subscriptions and LiveKit dynacast. The SDK loads when a lesson goes live. These are encoding targets. The SFU's aggregate traffic and memory depend on the number of viewers and their network conditions. [Adaptive stream and dynacast](https://docs.livekit.io/reference/client-sdk-js/interfaces/RoomOptions.html)
 
-## Deploy on one Linux host
+## Install the prebuilt Linux amd64 package
+
+Download the media bundle and checksum from [GitHub Releases](https://github.com/cnafateh/classroom/releases/tag/v0.2.0). The bundle includes both images, Compose, the environment template and bilingual instructions. See the [package install guide](../packaging/INSTALL.md).
+
+## Build from source on one Linux host
 
 Copy `.env.example` entries into your local `.env` and pick free ports. Create the JSON API key map. Use a private file readable by UID 65532 in both containers.
 
