@@ -6,6 +6,8 @@ Classroom نمونهٔ آزمایشی متن‌باز و فارسی‌محوری
 
 [وضعیت و مسیر MVP](docs/mvp.fa.md) · [دانلود بستهٔ Docker رسانه](https://github.com/cnafateh/classroom/releases/tag/v0.2.0)
 
+[فلو و نقش‌های سیستم](docs/system.fa.md) · [معماری و مدل داده](docs/architecture.fa.md) · [مرجع HTTP API](docs/api.fa.md)
+
 ## اجرا با Docker
 
 الگوی تنظیمات را به `.env` کپی کن. در لینوکس `cp .env.example .env` و در PowerShell دستور `Copy-Item .env.example .env` را بزن. اگر پورت ۳۱۰۰ اشغال است، یک پورت آزاد و مبدأ مطابق آن انتخاب کن. سپس از ریشهٔ مخزن اجرا کن.

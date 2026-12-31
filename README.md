@@ -6,6 +6,8 @@ Classroom is a Persian-first, open-source prototype for running small online cla
 
 [MVP readiness](docs/mvp.md) · [Download the Docker media package](https://github.com/cnafateh/classroom/releases/tag/v0.2.0)
 
+[System behavior and roles](docs/system.md) · [Architecture and data model](docs/architecture.md) · [HTTP API](docs/api.md)
+
 ## Start with Docker
 
 Copy the environment template to `.env` (`cp .env.example .env` on Linux or `Copy-Item .env.example .env` in PowerShell). Choose a free host port and matching origin if port 3100 is in use. Then run these commands from the repository root.
