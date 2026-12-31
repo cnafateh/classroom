@@ -29,7 +29,7 @@ In the management dashboard, add staff under **Teachers** and use **Rooms** to a
 
 ## Pull the published image
 
-The [GitHub Packages image](https://github.com/users/cnafateh/packages/container/package/classroom) targets Linux amd64. In `.env` set `CLASSROOM_IMAGE=ghcr.io/cnafateh/classroom:0.3.0` and then run these commands from the repository root.
+The [GitHub Packages image](https://github.com/users/cnafateh/packages/container/package/classroom) targets Linux amd64. In `.env` set `CLASSROOM_IMAGE=ghcr.io/cnafateh/classroom:0.4.0` and then run these commands from the repository root.
 
 ```sh
 docker compose pull classroom
@@ -48,7 +48,7 @@ sha256sum -c classroom-linux-amd64.tar.gz.sha256
 docker load -i classroom-linux-amd64.tar.gz
 ```
 
-In PowerShell, compare `(Get-FileHash .\classroom-linux-amd64.tar.gz -Algorithm SHA256).Hash` with the checksum file. Set `CLASSROOM_IMAGE` in `.env` to the tag shown by `docker load`, such as `classroom:0.3.0` for a release or `classroom:local` for a Checks artifact. Run `docker compose up -d --no-build --pull never --wait` from the repository root.
+In PowerShell, compare `(Get-FileHash .\classroom-linux-amd64.tar.gz -Algorithm SHA256).Hash` with the checksum file. Set `CLASSROOM_IMAGE` in `.env` to the tag shown by `docker load`, such as `classroom:0.4.0` for a release or `classroom:local` for a Checks artifact. Run `docker compose up -d --no-build --pull never --wait` from the repository root.
 
 ## Environment variables
 

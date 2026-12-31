@@ -25,7 +25,7 @@ $key = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::Get
 docker image load -i images.tar.gz
 $env:COMPOSE_FILE = 'compose.yml;compose.media.yml;compose.package.yml;compose.bridge.yml'
 docker compose up -d --no-build --pull never --wait
-docker compose exec classroom /usr/local/bin/classroom add-teacher teacher
+docker compose exec classroom /usr/local/bin/classroom add-admin admin
 ```
 
 ## لینوکس amd64
@@ -48,12 +48,14 @@ sudo chown 65532:65532 .env.livekit-keys.json
 docker image load -i images.tar.gz
 export COMPOSE_FILE=compose.yml:compose.media.yml:compose.package.yml
 docker compose up -d --no-build --pull never --wait
-docker compose exec classroom /usr/local/bin/classroom add-teacher teacher
+docker compose exec classroom /usr/local/bin/classroom add-admin admin
 ```
 
 ## آزمون و توقف
 
-در خود میزبان Docker نشانی `http://127.0.0.1:3100/` را باز کن. با حساب مدرس کلاس بساز و لینک دعوت را در پنجرهٔ خصوصی باز کن. نام مهمان را وارد کن و پس از شروع جلسه میکروفون، دوربین و اشتراک صفحه را امتحان کن.
+در خود میزبان Docker نشانی `http://127.0.0.1:3100/` را باز کن. با حساب ادمین وارد شو، از بخش **مدرس‌ها** یک حساب بساز و در بخش **اتاق‌ها**، اتاق را به آن مدرس اختصاص بده. ورود آزاد یا ورود با رمز مشترک اتاق را انتخاب کن. با حساب مدرس وارد اتاق شو و در یک پنجرهٔ خصوصی از لینک دعوت به‌عنوان مهمان استفاده کن. جلسه را با حساب مدرس شروع کن و بعد میکروفون، دوربین و اشتراک صفحه را امتحان کن.
+
+برای ارتقای نصب قبلی ابتدا از داده‌های SQLite پشتیبان بگیر. این نسخه موقع راه‌اندازی طرحوارهٔ پایگاه داده را ارتقا می‌دهد و حساب‌های مدرس و لینک‌های دعوت را حفظ می‌کند. [راهنمای پشتیبان‌گیری و مدیریت](https://github.com/cnafateh/classroom/blob/main/docs/docker.fa.md)
 
 پورت وب در `CLASSROOM_HOST_PORT` است. با تغییر آن، `CLASSROOM_ORIGIN` را هم به‌روز کن. اگر `LIVEKIT_HTTP_PORT` را عوض کردی، `CLASSROOM_MEDIA_WS_URL` را هم تغییر بده. در هر شل جدید دوباره `COMPOSE_FILE` را تنظیم کن. برای توقف سرویس‌ها با حفظ داده‌ها، `docker compose down` را اجرا کن.
 
