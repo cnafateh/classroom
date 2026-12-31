@@ -4,6 +4,8 @@
 
 Classroom is the working name of an open-source application for small classes hosted on one modest server. The initial scenario is a two-hour class for one teacher and up to 19 guests. The teacher signs in. Students join from a browser with a display name. The operator needs documented installation, maintenance, health checks and recovery.
 
+For the implemented behavior and permission matrix, see the [system reference](system.md).
+
 ## User experience
 
 | Role | Main journey | Exceptions to cover |
