@@ -4,7 +4,7 @@
 
 Classroom نمونهٔ آزمایشی متن‌باز و فارسی‌محوری برای برگزاری کلاس‌های کوچک روی یک سرور است. سرویس با Rust نوشته شده و حساب مدرس و لینک کلاس را در SQLite نگه می‌دارد. دانشجو با نام نمایشی از مرورگر وارد می‌شود.
 
-[وضعیت و مسیر MVP](docs/mvp.fa.md) · [دانلود بستهٔ Docker رسانه](https://github.com/cnafateh/classroom/releases)
+[وضعیت و مسیر MVP](docs/mvp.fa.md) · [ایمیج Classroom در رجیستری](https://github.com/users/cnafateh/packages/container/package/classroom) · [دانلود بستهٔ آفلاین رسانه](https://github.com/cnafateh/classroom/releases)
 
 [فلو و نقش‌های سیستم](docs/system.fa.md) · [معماری و مدل داده](docs/architecture.fa.md) · [مرجع HTTP API](docs/api.fa.md)
 

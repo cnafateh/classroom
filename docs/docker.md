@@ -17,16 +17,28 @@ docker compose exec classroom /usr/local/bin/classroom add-teacher teacher
 
 Type a password of 12 to 128 characters when prompted. Use 3 to 40 lowercase ASCII letters, digits or hyphens for each teacher username, and run the same command with a different username to add another teacher. For scripted provisioning, pipe one line from your secret manager to `docker compose exec -T classroom /usr/local/bin/classroom add-teacher teacher --password-stdin`. Keep credentials in the secret manager. The database stores password hashes.
 
-## Load the image tested in CI
+## Pull the published image
 
-Download the tested archive and its checksum from [GitHub Releases](https://github.com/cnafateh/classroom/releases). For a build from a newer commit, open a successful [Checks run for main](https://github.com/cnafateh/classroom/actions/workflows/checks.yml?query=branch%3Amain) and download its `classroom-linux-amd64` artifact. Extract the download. The archive is tagged `classroom:local` and targets Linux x86-64. For another architecture, build from the Dockerfile. From the artifact directory, verify the archive and load it.
+The [GitHub Packages image](https://github.com/users/cnafateh/packages/container/package/classroom) targets Linux amd64. In `.env` set `CLASSROOM_IMAGE=ghcr.io/cnafateh/classroom:0.3.0` and then run these commands from the repository root.
+
+```sh
+docker compose pull classroom
+docker compose up -d --no-build --pull never --wait
+docker compose exec classroom /usr/local/bin/classroom add-teacher teacher
+```
+
+The [container publishing workflow](https://github.com/cnafateh/classroom/actions/workflows/publish-container.yml) publishes the image from a successful main-branch Checks run for the release commit. It also accepts an existing release tag through **Run workflow**.
+
+## Load an archive
+
+Get the image archive and checksum from [GitHub Releases](https://github.com/cnafateh/classroom/releases) or download the `classroom-linux-amd64` artifact from a successful [Checks run for main](https://github.com/cnafateh/classroom/actions/workflows/checks.yml?query=branch%3Amain). The images target Linux amd64. For another architecture, build from the Dockerfile. Verify the checksum and load the image.
 
 ```sh
 sha256sum -c classroom-linux-amd64.tar.gz.sha256
 docker load -i classroom-linux-amd64.tar.gz
 ```
 
-In PowerShell, compare `(Get-FileHash .\classroom-linux-amd64.tar.gz -Algorithm SHA256).Hash` with the checksum file. From the repository root, keep `CLASSROOM_IMAGE=classroom:local` in `.env` and run `docker compose up -d --no-build --wait`.
+In PowerShell, compare `(Get-FileHash .\classroom-linux-amd64.tar.gz -Algorithm SHA256).Hash` with the checksum file. Set `CLASSROOM_IMAGE` in `.env` to the tag shown by `docker load`, such as `classroom:0.3.0` for a release or `classroom:local` for a Checks artifact. Run `docker compose up -d --no-build --pull never --wait` from the repository root.
 
 ## Environment variables
 

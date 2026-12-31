@@ -61,3 +61,13 @@ jobs:
           sha256sum -c classroom-media-linux-amd64.tar.gz.sha256
           gh release upload "$RELEASE_TAG" classroom-linux-amd64.tar.gz classroom-linux-amd64.tar.gz.sha256 classroom-media-linux-amd64.tar.gz classroom-media-linux-amd64.tar.gz.sha256
           gh release edit "$RELEASE_TAG" --draft=false --latest=false
+
+  publish-container:
+    needs: publish
+    uses: ./.github/workflows/publish-container.yml
+    with:
+      tag: ${{ inputs.tag }}
+    permissions:
+      actions: read
+      contents: read
+      packages: write

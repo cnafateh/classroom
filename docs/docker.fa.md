@@ -17,16 +17,28 @@ docker compose exec classroom /usr/local/bin/classroom add-teacher teacher
 
 وقتی پرسید، یک رمز ۱۲ تا ۱۲۸ نویسه‌ای وارد کن. نام کاربری مدرس باید ۳ تا ۴۰ حرف کوچک انگلیسی، رقم یا خط تیره داشته باشد. برای افزودن مدرس دیگر، همین دستور را با نام دیگری اجرا کن. در راه‌اندازی خودکار، یک خط از ابزار مدیریت اسرار به `docker compose exec -T classroom /usr/local/bin/classroom add-teacher teacher --password-stdin` بده. رمز در ابزار اسرار نگه‌داری می‌شود و پایگاه داده هش آن را ذخیره می‌کند.
 
-## بارگذاری ایمیج آزموده‌شده
+## دریافت ایمیج از رجیستری
 
-ایمیج آزمایش‌شده و فایل هش را از [انتشارهای GitHub](https://github.com/cnafateh/classroom/releases) دانلود کن. برای گرفتن ایمیج از کامیت جدیدتر، یکی از [اجراهای موفق Checks روی main](https://github.com/cnafateh/classroom/actions/workflows/checks.yml?query=branch%3Amain) را باز کن، خروجی `classroom-linux-amd64` را بگیر و از حالت فشرده خارج کن. ایمیج تگ `classroom:local` دارد و برای لینوکس x86-64 ساخته شده است. برای معماری دیگر از Dockerfile بساز. در پوشهٔ فایل‌های خروجی، هش را بررسی کن و ایمیج را بارگذاری کن.
+[ایمیج Classroom در GitHub Packages](https://github.com/users/cnafateh/packages/container/package/classroom) برای لینوکس amd64 ساخته شده است. در فایل `.env` مقدار `CLASSROOM_IMAGE=ghcr.io/cnafateh/classroom:0.3.0` را بگذار و این دستورها را از ریشهٔ مخزن اجرا کن.
+
+```sh
+docker compose pull classroom
+docker compose up -d --no-build --pull never --wait
+docker compose exec classroom /usr/local/bin/classroom add-teacher teacher
+```
+
+[گردش کار انتشار ایمیج](https://github.com/cnafateh/classroom/actions/workflows/publish-container.yml) خروجی اجرای موفق Checks مربوط به کامیت نسخه در شاخهٔ `main` را منتشر می‌کند. برای انتشار ایمیج یک نسخهٔ موجود، تگ آن را در گزینهٔ **Run workflow** وارد کن.
+
+## بارگذاری ایمیج از آرشیو
+
+آرشیو و فایل هش را از [انتشارهای GitHub](https://github.com/cnafateh/classroom/releases) بگیر یا خروجی `classroom-linux-amd64` را از یکی از [اجراهای موفق Checks روی main](https://github.com/cnafateh/classroom/actions/workflows/checks.yml?query=branch%3Amain) دانلود کن. ایمیج‌ها برای لینوکس amd64 هستند. برای معماری دیگر از Dockerfile بساز. هش را بررسی و ایمیج را بارگذاری کن.
 
 ```sh
 sha256sum -c classroom-linux-amd64.tar.gz.sha256
 docker load -i classroom-linux-amd64.tar.gz
 ```
 
-در PowerShell خروجی `(Get-FileHash .\classroom-linux-amd64.tar.gz -Algorithm SHA256).Hash` را با فایل هش مقایسه کن. به ریشهٔ مخزن برگرد، مقدار `CLASSROOM_IMAGE=classroom:local` را در `.env` نگه دار و `docker compose up -d --no-build --wait` را اجرا کن.
+در PowerShell خروجی `(Get-FileHash .\classroom-linux-amd64.tar.gz -Algorithm SHA256).Hash` را با فایل هش مقایسه کن. مقدار `CLASSROOM_IMAGE` در `.env` را از خروجی `docker load` بردار. برای نمونه، تگ نسخهٔ منتشرشده `classroom:0.3.0` و تگ خروجی Checks برابر `classroom:local` است. از ریشهٔ مخزن `docker compose up -d --no-build --pull never --wait` را اجرا کن.
 
 ## متغیرهای محیطی
 
