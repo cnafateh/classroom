@@ -29,7 +29,7 @@ docker compose exec classroom /usr/local/bin/classroom add-admin admin
 
 ## دریافت ایمیج از رجیستری
 
-[ایمیج Classroom در GitHub Packages](https://github.com/users/cnafateh/packages/container/package/classroom) برای لینوکس amd64 ساخته شده است. در فایل `.env` مقدار `CLASSROOM_IMAGE=ghcr.io/cnafateh/classroom:0.3.0` را بگذار و این دستورها را از ریشهٔ مخزن اجرا کن.
+[ایمیج Classroom در GitHub Packages](https://github.com/users/cnafateh/packages/container/package/classroom) برای لینوکس amd64 ساخته شده است. در فایل `.env` مقدار `CLASSROOM_IMAGE=ghcr.io/cnafateh/classroom:0.4.0` را بگذار و این دستورها را از ریشهٔ مخزن اجرا کن.
 
 ```sh
 docker compose pull classroom
@@ -48,7 +48,7 @@ sha256sum -c classroom-linux-amd64.tar.gz.sha256
 docker load -i classroom-linux-amd64.tar.gz
 ```
 
-در PowerShell خروجی `(Get-FileHash .\classroom-linux-amd64.tar.gz -Algorithm SHA256).Hash` را با فایل هش مقایسه کن. مقدار `CLASSROOM_IMAGE` در `.env` را از خروجی `docker load` بردار. برای نمونه، تگ نسخهٔ منتشرشده `classroom:0.3.0` و تگ خروجی Checks برابر `classroom:local` است. از ریشهٔ مخزن `docker compose up -d --no-build --pull never --wait` را اجرا کن.
+در PowerShell خروجی `(Get-FileHash .\classroom-linux-amd64.tar.gz -Algorithm SHA256).Hash` را با فایل هش مقایسه کن. مقدار `CLASSROOM_IMAGE` در `.env` را از خروجی `docker load` بردار. برای نمونه، تگ نسخهٔ منتشرشده `classroom:0.4.0` و تگ خروجی Checks برابر `classroom:local` است. از ریشهٔ مخزن `docker compose up -d --no-build --pull never --wait` را اجرا کن.
 
 ## متغیرهای محیطی
 

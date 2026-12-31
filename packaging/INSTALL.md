@@ -25,7 +25,7 @@ $key = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::Get
 docker image load -i images.tar.gz
 $env:COMPOSE_FILE = 'compose.yml;compose.media.yml;compose.package.yml;compose.bridge.yml'
 docker compose up -d --no-build --pull never --wait
-docker compose exec classroom /usr/local/bin/classroom add-teacher teacher
+docker compose exec classroom /usr/local/bin/classroom add-admin admin
 ```
 
 ## Linux amd64
@@ -48,12 +48,14 @@ sudo chown 65532:65532 .env.livekit-keys.json
 docker image load -i images.tar.gz
 export COMPOSE_FILE=compose.yml:compose.media.yml:compose.package.yml
 docker compose up -d --no-build --pull never --wait
-docker compose exec classroom /usr/local/bin/classroom add-teacher teacher
+docker compose exec classroom /usr/local/bin/classroom add-admin admin
 ```
 
 ## Test and stop
 
-Open `http://127.0.0.1:3100/` on the Docker host. Sign in as the teacher, create a class and open its invitation in a private browser window. Enter a guest name, start the session as the teacher, then test the microphone, camera and screen share.
+Open `http://127.0.0.1:3100/` on the Docker host. Sign in as the administrator, add a teacher account under **Teachers**, then create a room under **Rooms** and assign that teacher. Choose open admission or set a shared room password. Sign in as the teacher, open the assigned room, and use the invitation in a private window to join as a guest. Start the session as the teacher, then test the microphone, camera and screen share.
+
+Before upgrading an existing deployment, back up its SQLite volume. This version migrates the database on startup and keeps existing teachers and invitations. See the [backup and administration guide](https://github.com/cnafateh/classroom/blob/main/docs/docker.md).
 
 The web port is `CLASSROOM_HOST_PORT`. If you change it, update `CLASSROOM_ORIGIN` too. If you change `LIVEKIT_HTTP_PORT`, update `CLASSROOM_MEDIA_WS_URL` too. Set `COMPOSE_FILE` again in new shells. Use `docker compose down` to stop the stack and keep the named data volume.
 
