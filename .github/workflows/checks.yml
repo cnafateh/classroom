@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
       - name: Install Rust toolchain
@@ -38,7 +38,7 @@ jobs:
       CLASSROOM_IMAGE: classroom:local
       CLASSROOM_TEST_URL: http://127.0.0.1:3100
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
       - name: Build and start container
@@ -97,7 +97,7 @@ jobs:
       CLASSROOM_ORIGIN: http://127.0.0.1:3120
       CLASSROOM_TEST_URL: http://127.0.0.1:3120
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
       - name: Assemble the release bundle
