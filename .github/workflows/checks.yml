@@ -90,8 +90,12 @@ jobs:
   media:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        network: [host, bridge]
     env:
-      COMPOSE_FILE: compose.yml:compose.media.yml:compose.package.yml
+      COMPOSE_FILE: compose.yml:compose.media.yml:compose.package.yml${{ matrix.network == 'bridge' && ':compose.bridge.yml' || '' }}
       COMPOSE_PROJECT_NAME: classroom-media-ci
       CLASSROOM_HOST_PORT: 3120
       CLASSROOM_ORIGIN: http://127.0.0.1:3120
@@ -100,6 +104,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: Resolve the local bridge address
+        if: matrix.network == 'bridge'
+        run: |
+          bridge_ip="$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')"
+          test -n "$bridge_ip"
+          printf 'LIVEKIT_BRIDGE_HOST_IP=%s\n' "$bridge_ip" >> "$GITHUB_ENV"
       - name: Assemble the release bundle
         env:
           COMPOSE_ENV_FILES: .env.example
@@ -123,7 +133,7 @@ jobs:
           printf '{"classroom":"%s"}\n' "$key" > .env.livekit-keys.json
           sudo chown 65532:65532 .env.livekit-keys.json
           docker compose config --format json | jq -e '.services.classroom.build == null' >/dev/null
-          mapfile -t images < <(docker compose config --images)
+          mapfile -t images < <(docker compose config --images | sort -u)
           docker image rm "${images[@]}"
           docker image load -i images.tar.gz
           docker compose up -d --no-build --pull never --wait
@@ -144,6 +154,7 @@ jobs:
           npx playwright install --with-deps chromium
           xvfb-run -a npm run test:media
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: matrix.network == 'host'
         with:
           name: classroom-media-linux-amd64
           path: |

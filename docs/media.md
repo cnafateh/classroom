@@ -16,7 +16,7 @@ The sender camera defaults to a 640 × 360 capture target at 20 fps and a 350 kb
 
 ## Install the prebuilt Linux amd64 package
 
-Download the media bundle and checksum from [GitHub Releases](https://github.com/cnafateh/classroom/releases/tag/v0.2.0). The bundle includes both images, Compose, the environment template and bilingual instructions. See the [package install guide](../packaging/INSTALL.md).
+Download the media bundle and checksum from [GitHub Releases](https://github.com/cnafateh/classroom/releases). The bundle includes both images, Compose, the environment template and bilingual instructions for Linux and local testing with Docker Desktop. See the [package install guide](../packaging/INSTALL.md).
 
 ## Build from source on one Linux host
 

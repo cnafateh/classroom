@@ -850,6 +850,15 @@ pub fn app(config: Config, db: Connection) -> Result<Router, Box<dyn std::error:
         .route("/", get(page))
         .route("/class/{slug}", get(page))
         .route(
+            "/favicon.ico",
+            get(|| async {
+                (
+                    [(header::CONTENT_TYPE, "image/x-icon")],
+                    &include_bytes!("../web/favicon.ico")[..],
+                )
+            }),
+        )
+        .route(
             "/app.js",
             get(|| async {
                 (

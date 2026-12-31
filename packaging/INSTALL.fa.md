@@ -2,9 +2,35 @@
 
 [English](INSTALL.md)
 
-هر دو ایمیج لینوکس amd64 داخل بسته‌اند. برای اجرا به Docker Engine و Compose v2 با پشتیبانی از !reset نیاز داری. Classroom و LiveKit از شبکهٔ میزبان لینوکس استفاده می‌کنند.
+بسته شامل ایمیج‌های آمادهٔ Classroom و LiveKit برای لینوکس amd64، فایل‌های Compose و الگوی تنظیمات محیط است. از Docker Compose نسخهٔ ۲٫۲۴٫۴ یا جدیدتر استفاده کن. در ویندوز، Docker Desktop را با WSL 2 و در حالت کانتینر لینوکسی اجرا کن.
 
-در پوشهٔ دانلود ابتدا هش را بررسی و فایل را باز کن.
+## ویندوز با Docker Desktop
+
+دستورها را در PowerShell 7 و از پوشهٔ دانلود اجرا کن. پورت وب و سیگنال‌دهی روی loopback و پورت‌های WebRTC روی رابط مجازی خصوصی WSL در دسترس‌اند.
+
+```powershell
+$bundle = 'classroom-media-linux-amd64.tar.gz'
+$expected = (Get-Content "$bundle.sha256" -Raw).Split(' ')[0]
+if ((Get-FileHash $bundle -Algorithm SHA256).Hash -ne $expected) { throw 'Checksum mismatch' }
+tar -xzf $bundle
+Set-Location classroom-media-linux-amd64
+Copy-Item .env.example .env
+$bridgeIp = Get-NetIPAddress -AddressFamily IPv4 |
+  Where-Object { $_.InterfaceAlias -like 'vEthernet (WSL*' -and $_.AddressState -eq 'Preferred' } |
+  Select-Object -First 1 -ExpandProperty IPAddress
+if (!$bridgeIp) { throw 'Start Docker Desktop with its WSL 2 backend and check the WSL adapter' }
+Add-Content .env "LIVEKIT_BRIDGE_HOST_IP=$bridgeIp"
+$key = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32)).ToLowerInvariant()
+@{classroom = $key} | ConvertTo-Json -Compress | Set-Content -Encoding utf8 .env.livekit-keys.json
+docker image load -i images.tar.gz
+$env:COMPOSE_FILE = 'compose.yml;compose.media.yml;compose.package.yml;compose.bridge.yml'
+docker compose up -d --no-build --pull never --wait
+docker compose exec classroom /usr/local/bin/classroom add-teacher teacher
+```
+
+## لینوکس amd64
+
+دستورها را از پوشهٔ دانلود اجرا کن. پیکربندی پیش‌فرض رسانه در لینوکس از شبکهٔ میزبان استفاده می‌کند.
 
 ```sh
 sha256sum -c classroom-media-linux-amd64.tar.gz.sha256
@@ -25,6 +51,10 @@ docker compose up -d --no-build --pull never --wait
 docker compose exec classroom /usr/local/bin/classroom add-teacher teacher
 ```
 
-در خود میزبان Docker نشانی http://127.0.0.1:3100/ را باز کن. با حساب مدرس کلاس بساز، لینک را در پنجرهٔ خصوصی باز کن، نام مهمان را وارد کن و پس از شروع جلسه میکروفون، دوربین و اشتراک صفحه را امتحان کن. پورت‌ها و مبدأ مرورگر در .env تنظیم می‌شوند. در هر شل جدید، پیش از اجرای دستورهای docker compose همین بسته دوباره COMPOSE_FILE را تنظیم کن.
+## آزمون و توقف
+
+در خود میزبان Docker نشانی `http://127.0.0.1:3100/` را باز کن. با حساب مدرس کلاس بساز و لینک دعوت را در پنجرهٔ خصوصی باز کن. نام مهمان را وارد کن و پس از شروع جلسه میکروفون، دوربین و اشتراک صفحه را امتحان کن.
+
+پورت وب در `CLASSROOM_HOST_PORT` است. با تغییر آن، `CLASSROOM_ORIGIN` را هم به‌روز کن. اگر `LIVEKIT_HTTP_PORT` را عوض کردی، `CLASSROOM_MEDIA_WS_URL` را هم تغییر بده. در هر شل جدید دوباره `COMPOSE_FILE` را تنظیم کن. برای توقف سرویس‌ها با حفظ داده‌ها، `docker compose down` را اجرا کن.
 
 پیش‌فرض بسته برای تست محلی است. برای تست از دستگاهی دیگر، HTTPS، WSS و دسترسی به پورت‌های ICE را طبق راهنمای نصب تنظیم کن. [راهنمای استقرار رسانه](https://github.com/cnafateh/classroom/blob/main/docs/media.fa.md)

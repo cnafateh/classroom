@@ -29,7 +29,12 @@ function cookie(response) {
 }
 
 await call('/healthz', { status: 204 });
-assert.match(await (await call('/')).text(), /lang="fa" dir="rtl"/);
+const page = await (await call('/')).text();
+assert.match(page, /lang="fa" dir="rtl"/);
+assert.match(page, /<link rel="icon" href="\/favicon\.ico"/);
+const icon = await call('/favicon.ico');
+assert.equal(icon.headers.get('content-type'), 'image/x-icon');
+assert.deepEqual(new Uint8Array(await icon.arrayBuffer()).slice(0, 4), Uint8Array.of(0, 0, 1, 0));
 const teacher = cookie(await call('/api/login', {
   status: 204, body: { username: 'teacher-ci', password },
 }));
