@@ -9,75 +9,211 @@
   <script type="module" src="/app.js"></script>
 </head>
 <body>
-  <header class="site-header"><a href="/">کلاس آنلاین</a></header>
-  <div id="feedback" role="status" aria-live="polite" class="feedback"></div>
-  <main id="main" tabindex="-1"></main>
+  <a class="skip" href="#main">رفتن به محتوای اصلی</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/"><span class="brand-mark icon icon-room" aria-hidden="true"></span>کلاس آنلاین</a>
+      <button type="button" class="quiet" id="logout" hidden>خروج</button>
+    </div>
+  </header>
+  <div id="feedback" role="status" class="feedback"></div>
+  <main id="main" tabindex="-1" aria-busy="true"><p class="loading">در حال بارگذاری…</p></main>
+
   <template id="login">
-    <section class="sheet">
-      <h1>ورود مدرس</h1>
-      <form id="login-form">
-        <label>نام کاربری<input name="username" dir="ltr" autocomplete="username" required maxlength="40"></label>
-        <label>رمز عبور<input name="password" dir="ltr" type="password" autocomplete="current-password" required maxlength="128"></label>
-        <button>ورود</button>
-      </form>
-    </section>
-  </template>
-  <template id="dashboard">
-    <section class="sheet wide">
-      <div class="heading"><h1>کلاس‌های من</h1><button class="quiet" id="logout">خروج</button></div>
-      <form id="create-form"><label>عنوان کلاس<input name="name" required maxlength="100"></label><button>ساخت کلاس</button></form>
-      <ul id="classes" class="list"></ul>
-    </section>
-  </template>
-  <template id="join">
-    <section class="sheet">
-      <h1 id="class-title"></h1>
-      <form id="join-form"><label>نام نمایشی<input name="name" autocomplete="nickname" required maxlength="64"></label><button>ورود به کلاس</button></form>
-    </section>
-  </template>
-  <template id="room">
-    <section class="lesson">
-      <div class="heading"><h1 id="room-title"></h1><span id="status" role="status"></span></div>
-      <div class="lesson-grid">
-        <section class="sheet stage" aria-labelledby="stage-title">
-          <h2 id="stage-title">جلسه</h2>
-          <p id="hint"></p>
-          <div id="lesson-media" hidden>
-            <div class="media-previews">
-              <figure id="media-preview-screen" hidden>
-                <video autoplay playsinline muted aria-label="ارائهٔ صفحه"></video>
-                <figcaption>ارائهٔ صفحه</figcaption>
-              </figure>
-              <figure id="media-preview-camera" hidden>
-                <video autoplay playsinline muted aria-label="دوربین مدرس"></video>
-                <figcaption>دوربین مدرس</figcaption>
-              </figure>
-            </div>
-            <div id="media-audio" aria-hidden="true"></div>
-            <p id="media-status" role="status"></p>
-            <div class="controls media-controls">
-              <button type="button" id="media-retry">اتصال دوبارهٔ صدا و تصویر</button>
-              <button type="button" id="media-sound">فعال کردن پخش صدا</button>
-              <button type="button" id="media-microphone">روشن کردن میکروفون</button>
-              <button type="button" id="media-camera" class="quiet">روشن کردن دوربین</button>
-              <button type="button" id="media-screen" class="quiet">اشتراک صفحه</button>
-              <button type="button" id="media-audio-only" class="quiet" aria-pressed="false">فقط صدا</button>
-            </div>
-            <p id="media-screen-unavailable" hidden>این مرورگر از اشتراک صفحه پشتیبانی نمی‌کند.</p>
+    <section class="auth card" aria-labelledby="login-title">
+      <div class="auth-content">
+        <h1 id="login-title" tabindex="-1">ورود مدرس</h1>
+        <p class="muted">برای ساخت و مدیریت کلاس وارد شوید.</p>
+        <form id="login-form">
+          <label>نام کاربری<input name="username" dir="ltr" autocomplete="username" required maxlength="40"></label>
+          <label for="password">رمز عبور</label>
+          <div class="field-action">
+            <input id="password" name="password" dir="ltr" type="password" autocomplete="current-password" required maxlength="128">
+            <button class="quiet" type="button" id="show-password" aria-pressed="false" aria-controls="password">نمایش</button>
           </div>
-          <div class="controls" id="controls"></div>
+          <button type="submit">ورود</button>
+        </form>
+        <p class="auth-note">به‌عنوان مهمان، لینک دعوتی را که از مدرس گرفته‌اید باز کنید.</p>
+      </div>
+      <div class="auth-art" aria-hidden="true">
+        <div class="art-window">
+          <div class="art-top"><i></i><i></i><i></i></div>
+          <div class="art-body"><div class="art-stage"><span class="icon icon-room"></span></div><div class="art-side"><i></i><i></i><i></i></div></div>
+          <div class="art-tools"><span class="icon icon-mic"></span><span class="icon icon-camera"></span><span class="icon icon-screen"></span></div>
+        </div>
+      </div>
+    </section>
+  </template>
+
+  <template id="dashboard">
+    <section class="dashboard">
+      <div class="page-heading">
+        <h1 tabindex="-1">کلاس‌های من</h1>
+        <p class="muted">کلاس بسازید، لینک دعوت را بفرستید و جلسه را شروع کنید.</p>
+      </div>
+      <div class="dashboard-grid">
+        <section class="card section-card create" aria-labelledby="create-title">
+          <span class="feature-icon icon icon-plus" aria-hidden="true"></span>
+          <h2 id="create-title">کلاس جدید</h2>
+          <form id="create-form">
+            <label>عنوان کلاس<input name="name" required maxlength="100" placeholder="مثلاً مبانی برنامه‌نویسی" dir="auto"></label>
+            <button type="submit">ساخت کلاس</button>
+          </form>
         </section>
-        <section class="sheet" id="teacher-tools" hidden>
-          <h2>نوبت صحبت</h2><ul id="queue" class="list"></ul>
-          <h2>شرکت‌کنندگان</h2><ul id="people" class="list"></ul>
-        </section>
-        <section class="sheet" id="messages" hidden>
-          <h2>گفت‌وگو</h2>
-          <ol id="chat" class="list chat" aria-label="پیام‌های کلاس"></ol>
-          <form id="chat-form"><label>پیام<input name="text" required maxlength="500"></label><button>ارسال</button></form>
+        <section class="card section-card" aria-labelledby="classes-title">
+          <div class="section-heading">
+            <h2 id="classes-title">فهرست کلاس‌ها</h2>
+            <span id="class-count" class="pill"></span>
+          </div>
+          <p id="classes-empty" class="empty" hidden>هنوز کلاسی ندارید. از بخش کلاس جدید شروع کنید.</p>
+          <ul id="classes" class="list classes"></ul>
         </section>
       </div>
     </section>
   </template>
+
+  <template id="join">
+    <section class="card entry" aria-labelledby="class-title">
+      <span class="feature-icon icon icon-room" aria-hidden="true"></span>
+      <p class="eyebrow">دعوت به کلاس</p>
+      <h1 id="class-title" tabindex="-1"></h1>
+      <p id="join-description" class="muted">نامی را وارد کنید که مدرس و مهمان‌ها در کلاس می‌بینند.</p>
+      <p id="join-ended" class="inline-status" hidden>جلسه پایان یافت.</p>
+      <form id="join-form">
+        <label>نام نمایشی<input name="name" dir="auto" autocomplete="nickname" required maxlength="64" placeholder="نام و نام خانوادگی" aria-describedby="join-description"></label>
+        <button type="submit">ورود به کلاس</button>
+      </form>
+      <div class="entry-actions">
+        <button type="button" class="quiet device-check">بررسی دوربین و میکروفون</button>
+        <a id="teacher-entry" href="/">ورود مدرس</a>
+      </div>
+    </section>
+  </template>
+
+  <template id="room">
+    <section class="lesson" aria-labelledby="room-title">
+      <header class="lesson-header">
+        <div class="lesson-identity">
+          <a id="return-to-classes" href="/" hidden>کلاس‌های من</a>
+          <h1 id="room-title" tabindex="-1"></h1>
+        </div>
+        <div class="room-labels"><span id="role-label" class="pill"></span><span id="status" class="pill status" role="status"></span></div>
+      </header>
+      <section class="card lobby" id="lobby" aria-labelledby="lobby-title">
+        <span class="feature-icon icon icon-room" aria-hidden="true"></span>
+        <h2 id="lobby-title" tabindex="-1"></h2>
+        <p id="lobby-hint" class="muted"></p>
+        <div id="lobby-invite">
+          <label for="invite-link">لینک دعوت</label>
+          <div class="field-action">
+            <input id="invite-link" readonly dir="ltr" spellcheck="false">
+            <button class="quiet" type="button" id="copy-invite">کپی لینک دعوت</button>
+          </div>
+        </div>
+        <div class="lobby-actions">
+          <button type="button" id="start-lesson">شروع جلسه</button>
+          <button class="quiet device-check" type="button">بررسی دوربین و میکروفون</button>
+          <button class="quiet leave-lesson" type="button">خروج</button>
+        </div>
+      </section>
+      <div class="live-layout" id="live-layout" hidden>
+        <section class="class-stage" aria-label="صحنهٔ کلاس">
+          <div class="stage">
+            <div class="stage-empty" id="stage-empty">
+              <span class="feature-icon icon icon-room" aria-hidden="true"></span>
+              <h2 id="stage-title">صحنهٔ کلاس</h2>
+              <p id="stage-description"></p>
+              <p id="audio-only-description">حالت فقط صدا فعال است.</p>
+            </div>
+            <div id="lesson-media" hidden>
+              <div class="media-previews">
+                <figure id="media-preview-screen" hidden>
+                  <video autoplay playsinline muted aria-label="ارائهٔ صفحه"></video>
+                  <figcaption>ارائهٔ صفحه</figcaption>
+                </figure>
+                <figure id="media-preview-camera" hidden>
+                  <video autoplay playsinline muted aria-label="دوربین مدرس"></video>
+                  <figcaption>دوربین مدرس</figcaption>
+                </figure>
+              </div>
+              <div id="media-audio" aria-hidden="true"></div>
+            </div>
+          </div>
+          <div class="control-deck">
+            <div class="connection">
+              <p id="media-status" role="status"></p>
+              <p id="media-screen-unavailable" hidden>اشتراک صفحه در این مرورگر پشتیبانی نمی‌شود.</p>
+              <button type="button" id="media-retry" class="quiet" hidden>اتصال دوبارهٔ صدا و تصویر</button>
+              <button type="button" id="media-sound" class="quiet" hidden>فعال کردن پخش صدا</button>
+              <p id="hint" role="status"></p>
+            </div>
+            <div class="toolbar" aria-label="کنترل‌های جلسه" role="group">
+              <button type="button" id="media-microphone" class="control" hidden><span class="icon icon-mic" aria-hidden="true"></span><span class="control-label">میکروفون</span></button>
+              <button type="button" id="media-camera" class="control" hidden><span class="icon icon-camera" aria-hidden="true"></span><span class="control-label">دوربین</span></button>
+              <button type="button" id="media-screen" class="control" hidden><span class="icon icon-screen" aria-hidden="true"></span><span class="control-label">اشتراک صفحه</span></button>
+              <button type="button" id="media-audio-only" class="control" aria-pressed="false" hidden><span class="icon icon-audio" aria-hidden="true"></span><span class="control-label">فقط صدا</span></button>
+              <button type="button" id="raise-hand" class="control" aria-pressed="false"><span class="icon icon-hand" aria-hidden="true"></span><span class="control-label">درخواست نوبت</span></button>
+              <button type="button" id="invite-live" class="control"><span class="icon icon-plus" aria-hidden="true"></span><span class="control-label">دعوت</span></button>
+              <button type="button" id="end-lesson" class="danger exit">پایان برای همه</button>
+              <button type="button" id="leave-live" class="quiet leave-lesson exit">خروج</button>
+            </div>
+          </div>
+        </section>
+        <aside class="card sidebar" aria-label="گفت‌وگو و شرکت‌کنندگان">
+          <section class="teacher-tools" id="teacher-tools" aria-labelledby="queue-title" hidden>
+            <div class="section-heading">
+              <h2 id="queue-title">نوبت صحبت</h2>
+              <span id="queue-count" class="pill"></span>
+            </div>
+            <p id="queue-empty" class="muted small">درخواستی در صف نیست.</p>
+            <ul id="queue" class="list roster"></ul>
+            <details>
+              <summary id="people-summary">شرکت‌کنندگان</summary>
+              <p id="people-empty" class="muted small">هنوز مهمانی وارد نشده است.</p>
+              <ul id="people" class="list roster"></ul>
+            </details>
+          </section>
+          <section class="messages" aria-labelledby="chat-title">
+            <h2 id="chat-title">گفت‌وگو</h2>
+            <p id="chat-empty" class="empty">هنوز پیامی ردوبدل نشده است.</p>
+            <ol id="chat" class="list chat" aria-label="پیام‌های کلاس" aria-live="polite" aria-relevant="additions" tabindex="0"></ol>
+            <form id="chat-form">
+              <label for="message">پیام</label>
+              <div class="field-action">
+                <input id="message" name="text" dir="auto" required maxlength="500" autocomplete="off" placeholder="پیام بنویسید…">
+                <button type="submit">ارسال</button>
+              </div>
+            </form>
+          </section>
+        </aside>
+      </div>
+    </section>
+  </template>
+
+  <dialog id="devices" aria-labelledby="device-title">
+    <form method="dialog" class="dialog-header">
+      <h2 id="device-title">بررسی دوربین و میکروفون</h2><button type="submit" class="quiet" autofocus>بستن</button>
+    </form>
+    <p class="muted">این پیش‌نمایش فقط روی دستگاه شما نمایش داده می‌شود.</p>
+    <div class="device-preview">
+      <span class="feature-icon icon icon-camera" aria-hidden="true"></span>
+      <video autoplay muted playsinline aria-label="پیش‌نمایش دوربین" hidden></video>
+    </div>
+    <div class="device-buttons">
+      <button type="button" class="quiet" data-device="video" aria-pressed="false">آزمایش دوربین</button>
+      <button type="button" class="quiet" data-device="audio" aria-pressed="false">آزمایش میکروفون</button>
+    </div>
+    <div id="device-meter" hidden><label for="mic-level">سطح صدای میکروفون</label><meter id="mic-level" min="0" max="1" value="0"></meter></div>
+    <p id="device-status" role="status" class="small"></p>
+  </dialog>
+
+  <dialog id="confirmation" aria-labelledby="confirm-title" aria-describedby="confirm-description">
+    <h2 id="confirm-title"></h2>
+    <p id="confirm-description" class="muted"></p>
+    <form method="dialog" class="dialog-actions">
+      <button type="submit" class="quiet" value="cancel" autofocus>انصراف</button>
+      <button type="submit" class="danger" id="confirm-action" value="approve"></button>
+    </form>
+  </dialog>
 </body>
 </html>

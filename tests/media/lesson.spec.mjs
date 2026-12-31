@@ -62,6 +62,16 @@ test('teacher and guest exchange WebRTC audio, camera, and a shared tab', async 
     await instructor.getByLabel('عنوان کلاس').fill('آزمون رسانه');
     await instructor.getByRole('button', { name: 'ساخت کلاس' }).click();
     await expect(instructor.getByRole('heading', { name: 'آزمون رسانه' })).toBeVisible();
+    await instructor.getByRole('button', { name: 'بررسی دوربین و میکروفون' }).click();
+    const devices = instructor.getByRole('dialog');
+    const preview = devices.getByLabel('پیش‌نمایش دوربین');
+    await devices.getByRole('button', { name: 'آزمایش دوربین' }).click();
+    await expect.poll(() => preview.evaluate(video => video.videoWidth)).toBeGreaterThan(0);
+    await preview.evaluate(video => { window.testPreviewStream = video.srcObject; });
+    await devices.getByRole('button', { name: 'آزمایش میکروفون' }).click();
+    await expect(devices.locator('meter')).toBeVisible();
+    await devices.getByRole('button', { name: 'بستن', exact: true }).click();
+    await expect.poll(() => instructor.evaluate(() => window.testPreviewStream.active)).toBe(false);
 
     const participant = await guest.newPage();
     await participant.goto(instructor.url());
@@ -94,6 +104,7 @@ test('teacher and guest exchange WebRTC audio, camera, and a shared tab', async 
     await expect.poll(() => videoFrames(camera)).toBeGreaterThan(0);
     await participant.getByRole('button', { name: 'فقط صدا' }).click();
     await expect(camera).toBeHidden();
+    await expect(participant.getByText('حالت فقط صدا فعال است.')).toBeVisible();
     await participant.getByRole('button', { name: 'فقط صدا' }).click();
     await expect(camera).toBeVisible();
 
@@ -127,8 +138,8 @@ test('teacher and guest exchange WebRTC audio, camera, and a shared tab', async 
     await expect(participant.locator('#media-status')).toHaveText('صدا و تصویر متصل است.');
     await expect.poll(() => videoFrames(camera)).toBeGreaterThan(0);
 
-    instructor.once('dialog', dialog => dialog.accept());
     await instructor.getByRole('button', { name: 'پایان برای همه' }).click();
+    await instructor.getByRole('dialog').getByRole('button', { name: 'پایان جلسه برای همه' }).click();
     await expect(participant.getByText('جلسه پایان یافت.')).toBeVisible();
     await expect(participant.locator('#lesson-media')).toBeHidden();
     expect((await post(participant, '/media', state.generation)).status()).toBe(403);
