@@ -149,6 +149,10 @@ impl Room {
         Ok(self.hands.iter().copied().collect())
     }
 
+    pub fn hand_raised(&self, id: StudentId) -> bool {
+        self.hands.contains(&id)
+    }
+
     /// A grant permits publishing audio. It never turns on a microphone.
     pub fn grant_audio(
         &mut self,

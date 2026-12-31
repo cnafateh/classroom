@@ -32,6 +32,7 @@ Static endpoints serving the browser include `/app.js`, `/media.js`, `/style.css
 | `name` | The current guest's display name, or `null`. |
 | `queue`, `people` | Owner-only arrays of `{id, name}`. The server omits empty arrays. |
 | `speaking`, `speaker` | `speaking` indicates that the current guest has the turn. `speaker` holds the current guest ID for the owner and is `null` otherwise. |
+| `hand_raised` | Whether the current guest has a pending request to speak. |
 | `generation` | Active lesson identifier for the owner and admitted guests, otherwise `null`. |
 | `media_enabled` | Whether Classroom has a media configuration. |
 | `chat` | Array of `{name, text, teacher}` for the owner and admitted guests. Visitors receive an empty array. |
