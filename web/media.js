@@ -39,7 +39,7 @@ export class LessonMedia {
     this.view = view;
     if (restart) {
       this.panel = document.querySelector('#lesson-media');
-      this.stage = this.panel.closest('.class-stage');
+      this.stage = this.panel.closest('.live-layout');
       this.panel.hidden = false;
       this.stage.querySelector('#media-retry').onclick = () => this.connect();
       this.stage.querySelector('#media-sound').onclick = () => {
@@ -227,7 +227,7 @@ export class LessonMedia {
       this.tracks.set(track, { element });
     } else {
       const id = publication.source === this.client.Track.Source.ScreenShare ? 'screen' : 'camera';
-      const figure = this.panel.querySelector('#media-preview-' + id);
+      const figure = this.stage.querySelector('#media-preview-' + id);
       this.detachSource(publication.source);
       const element = figure.querySelector('video');
       track.attach(element);

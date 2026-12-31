@@ -21,6 +21,7 @@ fn fixture_for(origin: &str) -> Router {
     let password = auth::hash_password(PASSWORD).unwrap();
     storage::add_teacher(&db, "teacher-a", &password).unwrap();
     storage::add_teacher(&db, "teacher-b", &password).unwrap();
+    storage::add_staff(&db, "administrator", &password, true).unwrap();
     let config = Config::new("127.0.0.1:3100".parse().unwrap(), origin.into(), false).unwrap();
     app(config, db).unwrap()
 }
@@ -73,6 +74,145 @@ async fn teacher(server: &Router, name: &str) -> String {
     assert!(cookie.contains("HttpOnly"));
     assert!(cookie.contains("SameSite=Strict"));
     cookie.split(';').next().unwrap().into()
+}
+
+#[tokio::test]
+async fn admin_assigns_teacher_and_controls_guest_password() {
+    let server = fixture().await;
+    let admin = teacher(&server, "administrator").await;
+    let outsider = teacher(&server, "teacher-b").await;
+    let accounts = "/api/admin/teachers";
+    let classes = "/api/admin/classes";
+    let new_teacher = json!({"username":"new-teacher","password":PASSWORD});
+    assert_eq!(
+        request(&server, accounts, &outsider, Some(new_teacher.clone()))
+            .await
+            .0,
+        403
+    );
+    let (status, _, created) = request(&server, accounts, &admin, Some(new_teacher.clone())).await;
+    assert_eq!(status, 201);
+    assert_eq!(created["username"], "new-teacher");
+    assert!(created["id"].is_number());
+    assert_eq!(
+        request(&server, accounts, &admin, Some(new_teacher))
+            .await
+            .0,
+        409
+    );
+    assert_eq!(
+        request(&server, "/api/profile", &admin, None).await.2["role"],
+        "admin"
+    );
+    let people = request(&server, accounts, &admin, None).await.2;
+    let id = people
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|user| user["username"] == "new-teacher")
+        .unwrap()["id"]
+        .clone();
+    let policy =
+        json!({"name":"کلاس رمزدار","teacher_id":id,"password_required":true,"password":PASSWORD});
+    assert_eq!(
+        request(&server, classes, &outsider, Some(policy.clone()))
+            .await
+            .0,
+        403
+    );
+    let (status, _, class) = request(&server, classes, &admin, Some(policy)).await;
+    assert_eq!(status, 201);
+    assert_eq!(class["password_required"], true);
+    assert!(class.get("password_hash").is_none());
+    let slug = class["slug"].as_str().unwrap();
+    let room = format!("/api/classes/{slug}");
+    let join = format!("{room}/join");
+    let action = format!("{room}/action");
+    let settings = format!("{classes}/{slug}");
+    let open = json!({"name":"کلاس باز","teacher_id":id,"password_required":false});
+    assert_eq!(
+        request(&server, &room, "", None).await.2["password_required"],
+        true
+    );
+    for payload in [
+        json!({"name":"دانشجو"}),
+        json!({"name":"دانشجو","password":"incorrect long password"}),
+    ] {
+        let (status, cookie, response) = request(&server, &join, "", Some(payload)).await;
+        assert_eq!(status, 403);
+        assert!(cookie.is_empty());
+        assert_eq!(response["error"], "class_password_required");
+    }
+    let (status, cookie, _) = request(
+        &server,
+        &join,
+        "",
+        Some(json!({"name":"دانشجو","password":PASSWORD})),
+    )
+    .await;
+    assert_eq!(status, 204);
+    let guest = cookie.split(';').next().unwrap();
+    assert_eq!(
+        request(&server, &settings, &admin, Some(open.clone()))
+            .await
+            .0,
+        200
+    );
+    assert_eq!(
+        request(&server, &room, guest, None).await.2["role"],
+        "visitor"
+    );
+    assert_eq!(
+        request(&server, &join, "", Some(json!({"name":"دانشجو"})))
+            .await
+            .0,
+        204
+    );
+    for user in [&outsider, &admin] {
+        assert_eq!(
+            request(&server, &action, user, Some(json!({"action":"start"})))
+                .await
+                .0,
+            403
+        );
+    }
+    let assigned = teacher(&server, "new-teacher").await;
+    assert_eq!(
+        request(&server, &action, &assigned, Some(json!({"action":"start"})))
+            .await
+            .0,
+        204
+    );
+    assert_eq!(
+        request(&server, &settings, &admin, Some(open)).await.2["error"],
+        "class_is_live"
+    );
+}
+
+#[test]
+fn version_one_database_preserves_existing_accounts_and_links() {
+    let path = std::env::temp_dir().join(format!(
+        "classroom-v1-{}.db",
+        auth::random_id::<8>().unwrap()
+    ));
+    let db = rusqlite::Connection::open(&path).unwrap();
+    db.execute_batch(
+        "CREATE TABLE teachers (id INTEGER PRIMARY KEY, username TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL) STRICT;
+         CREATE TABLE classes (id INTEGER PRIMARY KEY, teacher_id INTEGER NOT NULL REFERENCES teachers(id), slug TEXT NOT NULL UNIQUE, title TEXT NOT NULL) STRICT;
+         INSERT INTO teachers VALUES (1, 'legacy-teacher', 'existing hash');
+         INSERT INTO classes VALUES (1, 1, 'legacy-link', 'Legacy class');
+         PRAGMA user_version = 1;"
+    ).unwrap();
+    drop(db);
+    let db = storage::open(&path).unwrap();
+    let (staff, hash) = storage::teacher(&db, "legacy-teacher").unwrap().unwrap();
+    assert!(!staff.admin);
+    assert_eq!(hash, "existing hash");
+    let class = storage::class(&db, "legacy-link").unwrap().unwrap();
+    assert_eq!(class.teacher, staff.id);
+    assert!(class.password_hash.is_none());
+    drop(db);
+    std::fs::remove_file(path).unwrap();
 }
 
 #[tokio::test]
@@ -313,11 +453,11 @@ fn storage_enforces_teacher_ownership_and_uniqueness() {
     let (teacher, stored_hash) = storage::teacher(&db, "teacher-a").unwrap().unwrap();
     let (other, _) = storage::teacher(&db, "teacher-b").unwrap().unwrap();
     assert_eq!(stored_hash, "first");
-    storage::create(&db, teacher, "class-a".into(), "کلاس اول".into()).unwrap();
-    storage::create(&db, teacher, "class-b".into(), "کلاس دوم".into()).unwrap();
-    assert!(storage::create(&db, other, "class-a".into(), "duplicate".into()).is_err());
+    storage::create(&db, teacher.id, "class-a".into(), "کلاس اول".into()).unwrap();
+    storage::create(&db, teacher.id, "class-b".into(), "کلاس دوم".into()).unwrap();
+    assert!(storage::create(&db, other.id, "class-a".into(), "duplicate".into()).is_err());
     assert!(storage::create(&db, -1, "class-c".into(), "missing owner".into()).is_err());
-    let owned = storage::classes(&db, teacher).unwrap();
+    let owned = storage::classes(&db, teacher.id).unwrap();
     assert_eq!(
         owned
             .iter()
@@ -325,7 +465,7 @@ fn storage_enforces_teacher_ownership_and_uniqueness() {
             .collect::<Vec<_>>(),
         ["class-b", "class-a"]
     );
-    assert!(storage::classes(&db, other).unwrap().is_empty());
+    assert!(storage::classes(&db, other.id).unwrap().is_empty());
 }
 
 #[tokio::test]

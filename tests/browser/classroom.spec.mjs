@@ -20,7 +20,7 @@ test('teacher and guest complete a classroom session', async ({ page, browser },
   const message = '<img src=x onerror=alert(1)> ' + 'ک'.repeat(320);
 
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'ورود مدرس' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'ورود به سامانه' })).toBeVisible();
   await checkLayout(page);
   await page.getByLabel('نام کاربری').fill(teacher);
   await page.getByLabel('رمز عبور').fill(password);
@@ -71,8 +71,13 @@ test('teacher and guest complete a classroom session', async ({ page, browser },
     await lower.click();
     await expect(lower).toHaveCount(0);
     await guest.getByRole('button', { name: 'درخواست نوبت', exact: true }).click();
+    if (testInfo.project.use.isMobile) await page.getByRole('button', { name: 'حاضرین', exact: true }).click();
     await page.getByRole('button', { name: 'دادن نوبت' }).click();
     await expect(guest.getByText('نوبت صحبت شماست.')).toBeVisible();
+    if (testInfo.project.use.isMobile) {
+      await guest.getByRole('button', { name: 'گفت‌وگو', exact: true }).click();
+      await page.getByRole('button', { name: 'گفت‌وگو', exact: true }).click();
+    }
     await guest.getByLabel('پیام', { exact: true }).fill(message);
     await guest.getByRole('button', { name: 'ارسال' }).click();
     await expect(page.locator('#chat')).toContainText(message);
@@ -83,6 +88,7 @@ test('teacher and guest complete a classroom session', async ({ page, browser },
       expect((await guest.getByRole('button', { name: 'ارسال' }).boundingBox()).height)
         .toBeGreaterThanOrEqual(44);
     }
+    if (testInfo.project.use.isMobile) await page.getByRole('button', { name: 'حاضرین', exact: true }).click();
     await page.getByRole('button', { name: 'پایان نوبت' }).click();
     await expect(guest.getByText('نوبت صحبت شماست.')).toHaveCount(0);
     await page.getByRole('button', { name: 'پایان برای همه' }).click();
@@ -103,5 +109,5 @@ test('teacher and guest complete a classroom session', async ({ page, browser },
   const savedClass = page.locator('#classes a[href="' + new URL(invite).pathname + '"]');
   await expect(savedClass).toHaveAccessibleName(title);
   await page.getByRole('button', { name: 'خروج', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'ورود مدرس' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'ورود به سامانه' })).toBeVisible();
 });

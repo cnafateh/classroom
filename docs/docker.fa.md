@@ -17,6 +17,16 @@ docker compose exec classroom /usr/local/bin/classroom add-teacher teacher
 
 وقتی پرسید، یک رمز ۱۲ تا ۱۲۸ نویسه‌ای وارد کن. نام کاربری مدرس باید ۳ تا ۴۰ حرف کوچک انگلیسی، رقم یا خط تیره داشته باشد. برای افزودن مدرس دیگر، همین دستور را با نام دیگری اجرا کن. در راه‌اندازی خودکار، یک خط از ابزار مدیریت اسرار به `docker compose exec -T classroom /usr/local/bin/classroom add-teacher teacher --password-stdin` بده. رمز در ابزار اسرار نگه‌داری می‌شود و پایگاه داده هش آن را ذخیره می‌کند.
 
+## راه‌اندازی پنل مدیریت
+
+اولین حساب ادمین را روی میزبان Docker بساز و از صفحهٔ معمول ورود، وارد پنل شو.
+
+```sh
+docker compose exec classroom /usr/local/bin/classroom add-admin admin
+```
+
+از بخش **مدرس‌ها** حساب بساز و از **اتاق‌ها** مدرس مسئول، لینک دعوت و سیاست ورود آزاد یا با رمز را تنظیم کن. قبل از ارتقای نصب قبلی از طرحوارهٔ ۱، از داده‌های SQLite نسخهٔ پشتیبان بگیر.
+
 ## دریافت ایمیج از رجیستری
 
 [ایمیج Classroom در GitHub Packages](https://github.com/users/cnafateh/packages/container/package/classroom) برای لینوکس amd64 ساخته شده است. در فایل `.env` مقدار `CLASSROOM_IMAGE=ghcr.io/cnafateh/classroom:0.3.0` را بگذار و این دستورها را از ریشهٔ مخزن اجرا کن.

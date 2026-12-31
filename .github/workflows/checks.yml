@@ -27,6 +27,7 @@ jobs:
       - name: Check browser scripts
         run: |
           node --check web/app.js
+          node --check web/admin.js
           node --check web/media.js
 
   container:
@@ -52,6 +53,10 @@ jobs:
           echo "::add-mask::$password"
           printf 'CLASSROOM_TEST_PASSWORD=%s\n' "$password" >> "$GITHUB_ENV"
           printf '%s\n' "$password" | docker compose exec -T classroom /usr/local/bin/classroom add-teacher teacher-ci --password-stdin
+          admin_password="$(openssl rand -hex 24)"
+          echo "::add-mask::$admin_password"
+          printf 'CLASSROOM_TEST_ADMIN_PASSWORD=%s\n' "$admin_password" >> "$GITHUB_ENV"
+          printf '%s\n' "$admin_password" | docker compose exec -T classroom /usr/local/bin/classroom add-admin admin-ci --password-stdin
       - name: Test application through the container port
         run: |
           node tests/container-smoke.mjs

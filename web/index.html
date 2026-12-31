@@ -13,7 +13,7 @@
   <a class="skip" href="#main">رفتن به محتوای اصلی</a>
   <header class="site-header">
     <div class="header-inner">
-      <a class="brand" href="/"><span class="brand-mark icon icon-room" aria-hidden="true"></span>کلاس آنلاین</a>
+      <a class="brand" href="/"><img class="brand-mark" src="/favicon.ico" alt="" width="38" height="38">کلاس آنلاین</a>
       <button type="button" class="quiet" id="logout" hidden>خروج</button>
     </div>
   </header>
@@ -22,7 +22,7 @@
 
   <template id="login">
     <section class="auth card" aria-labelledby="login-title">
-      <h1 id="login-title" tabindex="-1">ورود مدرس</h1>
+      <h1 id="login-title" tabindex="-1">ورود به سامانه</h1>
       <form id="login-form">
         <label>نام کاربری<input name="username" dir="ltr" autocomplete="username" required maxlength="40"></label>
         <div class="password-field">
@@ -60,6 +60,57 @@
     </section>
   </template>
 
+  <template id="admin">
+    <section class="admin-layout" aria-labelledby="admin-title">
+      <nav class="card admin-nav" aria-label="بخش‌های مدیریت">
+        <h1 id="admin-title" tabindex="-1">پنل مدیریت</h1>
+        <button type="button" class="quiet" data-admin-pane="rooms" aria-controls="admin-rooms" aria-pressed="true">اتاق‌ها</button>
+        <button type="button" class="quiet" data-admin-pane="teachers" aria-controls="admin-teachers" aria-pressed="false">مدرس‌ها</button>
+      </nav>
+      <section class="card section-card admin-content" id="admin-rooms" aria-labelledby="admin-rooms-title">
+        <div class="section-heading admin-heading">
+          <h2 id="admin-rooms-title">اتاق‌ها</h2>
+          <button type="button" id="add-room">ساخت اتاق</button>
+        </div>
+        <p id="admin-rooms-empty" class="empty" hidden>هنوز اتاقی ساخته نشده است.</p>
+        <ul class="list admin-rows" id="managed-rooms"></ul>
+      </section>
+      <section class="card section-card admin-content" id="admin-teachers" aria-labelledby="admin-teachers-title" hidden>
+        <div class="section-heading admin-heading">
+          <h2 id="admin-teachers-title">مدرس‌ها</h2>
+          <button type="button" id="add-teacher">افزودن مدرس</button>
+        </div>
+        <p id="admin-teachers-empty" class="empty" hidden>برای ساخت اتاق، ابتدا یک حساب مدرس بسازید.</p>
+        <ul class="list admin-rows" id="managed-teachers"></ul>
+      </section>
+      <dialog id="room-settings" aria-labelledby="room-settings-title">
+        <h2 id="room-settings-title"></h2>
+        <form id="room-settings-form">
+          <label>عنوان اتاق<input name="name" dir="auto" required maxlength="100"></label>
+          <label>مدرس اتاق<select name="teacher_id" required></select></label>
+          <label>ورود دانشجو<select name="access">
+            <option value="open">با نام، بدون رمز</option>
+            <option value="protected">با نام و رمز مشترک اتاق</option>
+          </select></label>
+          <label id="settings-password" hidden>رمز اتاق<input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" aria-describedby="settings-password-hint"></label>
+          <p class="muted small" id="settings-password-hint" hidden></p>
+          <p class="small" role="alert"></p>
+          <div class="dialog-actions"><button type="button" class="quiet close-admin-dialog">انصراف</button><button type="submit">ذخیره اتاق</button></div>
+        </form>
+      </dialog>
+      <dialog id="teacher-settings" aria-labelledby="teacher-settings-title">
+        <h2 id="teacher-settings-title">افزودن مدرس</h2>
+        <form id="teacher-settings-form">
+          <label>نام کاربری مدرس<input name="username" dir="ltr" required minlength="3" maxlength="40" pattern="[a-z0-9\-]+" autocomplete="off"></label>
+          <p class="muted small">۳ تا ۴۰ حرف کوچک انگلیسی، عدد یا خط تیره.</p>
+          <label>رمز مدرس<input name="password" type="password" required minlength="12" maxlength="128" autocomplete="new-password"></label>
+          <p class="small" role="alert"></p>
+          <div class="dialog-actions"><button type="button" class="quiet close-admin-dialog">انصراف</button><button type="submit">ساخت حساب</button></div>
+        </form>
+      </dialog>
+    </section>
+  </template>
+
   <template id="join">
     <section class="card entry" aria-labelledby="class-title">
       <h1 id="class-title" tabindex="-1"></h1>
@@ -67,6 +118,7 @@
       <p id="join-ended" class="inline-status" hidden>جلسه پایان یافت.</p>
       <form id="join-form">
         <label>نام نمایشی<input name="name" dir="auto" autocomplete="nickname" required maxlength="64" placeholder="نام و نام خانوادگی" aria-describedby="join-description"></label>
+        <label id="join-password" hidden>رمز اتاق<input name="password" type="password" autocomplete="off" maxlength="128" disabled></label>
         <button type="submit">ورود به کلاس</button>
       </form>
       <div class="entry-actions">
@@ -101,65 +153,87 @@
           <button class="quiet leave-lesson" type="button">خروج</button>
         </div>
       </section>
-      <div class="live-layout" id="live-layout" hidden>
-        <section class="class-stage" aria-label="صحنهٔ کلاس">
-          <div class="stage">
-            <div class="stage-empty" id="stage-empty">
-              <span class="feature-icon icon icon-room" aria-hidden="true"></span>
-              <h2 id="stage-title">صحنهٔ کلاس</h2>
-              <p id="stage-description"></p>
-              <p id="audio-only-description">حالت فقط صدا فعال است.</p>
-            </div>
-            <div id="lesson-media" hidden>
-              <div class="media-previews">
+      <div class="live-layout" id="live-layout" data-pane="presentation" hidden>
+        <div class="control-deck">
+          <div class="connection">
+            <p id="media-status" role="status"></p>
+            <p id="media-screen-unavailable" hidden>اشتراک صفحه در این مرورگر پشتیبانی نمی‌شود.</p>
+            <button type="button" id="media-retry" class="quiet" hidden>اتصال دوبارهٔ صدا و تصویر</button>
+            <button type="button" id="media-sound" class="quiet" hidden>فعال کردن پخش صدا</button>
+            <p id="hint" role="status"></p>
+          </div>
+          <div class="toolbar" aria-label="کنترل‌های جلسه" role="group">
+            <button type="button" id="media-microphone" class="control" hidden><span class="icon icon-mic" aria-hidden="true"></span><span class="control-label">میکروفون</span></button>
+            <button type="button" id="media-camera" class="control" hidden><span class="icon icon-camera" aria-hidden="true"></span><span class="control-label">دوربین</span></button>
+            <button type="button" id="media-screen" class="control" hidden><span class="icon icon-screen" aria-hidden="true"></span><span class="control-label">اشتراک صفحه</span></button>
+            <button type="button" id="media-audio-only" class="control" aria-pressed="false" hidden><span class="icon icon-audio" aria-hidden="true"></span><span class="control-label">فقط صدا</span></button>
+            <button type="button" id="raise-hand" class="control" aria-pressed="false"><span class="icon icon-hand" aria-hidden="true"></span><span class="control-label">درخواست نوبت</span></button>
+            <button type="button" id="invite-live" class="control"><span class="icon icon-plus" aria-hidden="true"></span><span class="control-label">دعوت</span></button>
+            <button type="button" id="end-lesson" class="danger exit">پایان برای همه</button>
+            <button type="button" id="leave-live" class="quiet leave-lesson exit">خروج</button>
+          </div>
+        </div>
+        <nav class="room-panes" aria-label="بخش‌های کلاس">
+          <button type="button" class="quiet" data-room-pane="presentation" aria-controls="presentation-pod camera-pod" aria-pressed="true">ارائه</button>
+          <button type="button" class="quiet" data-room-pane="people" aria-controls="people-pod" aria-pressed="false">حاضرین</button>
+          <button type="button" class="quiet" data-room-pane="chat" aria-controls="messages-pod" aria-pressed="false">گفت‌وگو</button>
+        </nav>
+        <div class="pod-grid">
+          <section class="class-stage pod" id="presentation-pod" aria-labelledby="presentation-title">
+            <header class="pod-bar">
+              <h2 id="presentation-title">ارائه</h2>
+              <div class="pod-actions">
+                <button type="button" class="quiet" id="focus-stage" aria-pressed="false">تمرکز روی ارائه</button>
+                <button type="button" class="quiet" id="fullscreen-stage" hidden>تمام‌صفحه</button>
+              </div>
+            </header>
+            <div class="stage" id="presentation-stage">
+              <div class="stage-empty" id="stage-empty">
+                <span class="feature-icon icon icon-room" aria-hidden="true"></span>
+                <h3 id="stage-title">صحنهٔ کلاس</h3>
+                <p id="stage-description"></p>
+                <p id="audio-only-description">حالت فقط صدا فعال است.</p>
+              </div>
+              <div id="lesson-media" hidden>
                 <figure id="media-preview-screen" hidden>
                   <video autoplay playsinline muted aria-label="ارائهٔ صفحه"></video>
                   <figcaption>ارائهٔ صفحه</figcaption>
                 </figure>
-                <figure id="media-preview-camera" hidden>
-                  <video autoplay playsinline muted aria-label="دوربین مدرس"></video>
-                  <figcaption>دوربین مدرس</figcaption>
-                </figure>
+                <div id="media-audio" aria-hidden="true"></div>
               </div>
-              <div id="media-audio" aria-hidden="true"></div>
             </div>
-          </div>
-          <div class="control-deck">
-            <div class="connection">
-              <p id="media-status" role="status"></p>
-              <p id="media-screen-unavailable" hidden>اشتراک صفحه در این مرورگر پشتیبانی نمی‌شود.</p>
-              <button type="button" id="media-retry" class="quiet" hidden>اتصال دوبارهٔ صدا و تصویر</button>
-              <button type="button" id="media-sound" class="quiet" hidden>فعال کردن پخش صدا</button>
-              <p id="hint" role="status"></p>
-            </div>
-            <div class="toolbar" aria-label="کنترل‌های جلسه" role="group">
-              <button type="button" id="media-microphone" class="control" hidden><span class="icon icon-mic" aria-hidden="true"></span><span class="control-label">میکروفون</span></button>
-              <button type="button" id="media-camera" class="control" hidden><span class="icon icon-camera" aria-hidden="true"></span><span class="control-label">دوربین</span></button>
-              <button type="button" id="media-screen" class="control" hidden><span class="icon icon-screen" aria-hidden="true"></span><span class="control-label">اشتراک صفحه</span></button>
-              <button type="button" id="media-audio-only" class="control" aria-pressed="false" hidden><span class="icon icon-audio" aria-hidden="true"></span><span class="control-label">فقط صدا</span></button>
-              <button type="button" id="raise-hand" class="control" aria-pressed="false"><span class="icon icon-hand" aria-hidden="true"></span><span class="control-label">درخواست نوبت</span></button>
-              <button type="button" id="invite-live" class="control"><span class="icon icon-plus" aria-hidden="true"></span><span class="control-label">دعوت</span></button>
-              <button type="button" id="end-lesson" class="danger exit">پایان برای همه</button>
-              <button type="button" id="leave-live" class="quiet leave-lesson exit">خروج</button>
-            </div>
-          </div>
-        </section>
-        <aside class="card sidebar" aria-label="گفت‌وگو و شرکت‌کنندگان">
-          <section class="teacher-tools" id="teacher-tools" aria-labelledby="queue-title" hidden>
-            <div class="section-heading">
-              <h2 id="queue-title">نوبت صحبت</h2>
-              <span id="queue-count" class="muted small" hidden></span>
-            </div>
-            <p id="queue-empty" class="muted small">درخواستی در صف نیست.</p>
-            <ul id="queue" class="list roster"></ul>
-            <details>
-              <summary id="people-summary">شرکت‌کنندگان</summary>
-              <p id="people-empty" class="muted small">هنوز مهمانی وارد نشده است.</p>
-              <ul id="people" class="list roster"></ul>
-            </details>
           </section>
-          <section class="messages" aria-labelledby="chat-title">
-            <h2 id="chat-title">گفت‌وگو</h2>
+          <section class="card pod camera-pod" id="camera-pod" aria-labelledby="camera-title">
+            <header class="pod-bar"><h2 id="camera-title">دوربین مدرس</h2></header>
+            <div class="camera-content">
+              <p id="camera-placeholder" class="muted small">دوربین خاموش است.</p>
+              <figure id="media-preview-camera" hidden>
+                <video autoplay playsinline muted aria-label="دوربین مدرس"></video>
+              </figure>
+            </div>
+          </section>
+          <section class="card pod people-pod" id="people-pod" aria-labelledby="people-title">
+            <header class="pod-bar"><h2 id="people-title">حاضرین</h2><span id="room-attendance" class="small muted"></span></header>
+            <div class="people-body">
+              <p class="host-line">مدرس اتاق</p>
+              <p id="my-display-name" class="small"></p>
+              <section class="teacher-tools" id="teacher-tools" aria-labelledby="queue-title" hidden>
+                <div class="section-heading">
+                  <h3 id="queue-title">نوبت صحبت</h3>
+                  <span id="queue-count" class="muted small" hidden></span>
+                </div>
+                <p id="queue-empty" class="muted small">درخواستی در صف نیست.</p>
+                <ul id="queue" class="list roster"></ul>
+                <details>
+                  <summary id="people-summary">شرکت‌کنندگان</summary>
+                  <p id="people-empty" class="muted small">هنوز مهمانی وارد نشده است.</p>
+                  <ul id="people" class="list roster"></ul>
+                </details>
+              </section>
+            </div>
+          </section>
+          <section class="messages card pod" id="messages-pod" aria-labelledby="chat-title">
+            <header class="pod-bar"><h2 id="chat-title">گفت‌وگو</h2></header>
             <p id="chat-empty" class="empty">هنوز پیامی ردوبدل نشده است.</p>
             <ol id="chat" class="list chat" aria-label="پیام‌های کلاس" aria-live="polite" aria-relevant="additions" tabindex="0"></ol>
             <form id="chat-form">
@@ -170,7 +244,7 @@
               </div>
             </form>
           </section>
-        </aside>
+        </div>
       </div>
     </section>
   </template>

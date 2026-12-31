@@ -17,6 +17,16 @@ docker compose exec classroom /usr/local/bin/classroom add-teacher teacher
 
 Type a password of 12 to 128 characters when prompted. Use 3 to 40 lowercase ASCII letters, digits or hyphens for each teacher username, and run the same command with a different username to add another teacher. For scripted provisioning, pipe one line from your secret manager to `docker compose exec -T classroom /usr/local/bin/classroom add-teacher teacher --password-stdin`. Keep credentials in the secret manager. The database stores password hashes.
 
+## Set up the administrator
+
+Create the first administrator on the Docker host and use the account at the regular sign-in page.
+
+```sh
+docker compose exec classroom /usr/local/bin/classroom add-admin admin
+```
+
+In the management dashboard, add staff under **Teachers** and use **Rooms** to assign a teacher, create an invitation, and choose open or password-protected guest admission. Back up the SQLite volume before upgrading a deployment from schema 1.
+
 ## Pull the published image
 
 The [GitHub Packages image](https://github.com/users/cnafateh/packages/container/package/classroom) targets Linux amd64. In `.env` set `CLASSROOM_IMAGE=ghcr.io/cnafateh/classroom:0.3.0` and then run these commands from the repository root.
