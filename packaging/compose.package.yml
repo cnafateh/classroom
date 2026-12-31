@@ -1,0 +1,8 @@
+# Used only with images imported from the release bundle.
+services:
+  classroom:
+    build: !reset null
+    pull_policy: never
+  livekit:
+    image: ${CLASSROOM_PACKAGE_LIVEKIT_IMAGE:?Set it from the bundled .env.example}
+    pull_policy: never
