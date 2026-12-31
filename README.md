@@ -4,7 +4,7 @@
 
 Classroom is a Persian-first, open-source prototype for running small online classes on one server. The Rust service stores teacher accounts and class links in SQLite. Students join from a browser with a display name.
 
-[MVP readiness](docs/mvp.md) · [Download the Docker media package](https://github.com/cnafateh/classroom/releases/tag/v0.2.0)
+[MVP readiness](docs/mvp.md) · [Download the Docker media package](https://github.com/cnafateh/classroom/releases)
 
 [System behavior and roles](docs/system.md) · [Architecture and data model](docs/architecture.md) · [HTTP API](docs/api.md)
 

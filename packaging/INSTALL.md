@@ -2,9 +2,30 @@
 
 [فارسی](INSTALL.fa.md)
 
-Docker Engine and Compose v2 with support for the !reset merge tag are required. This package contains both Linux amd64 images. Classroom and LiveKit run using Linux host networking.
+The archive contains prebuilt Linux amd64 images for Classroom and LiveKit, the Compose files and an environment template. Use Docker Compose 2.24.4 or newer. On Windows, start Docker Desktop in Linux containers mode.
 
-Before unpacking, run this from the download directory.
+## Windows with Docker Desktop
+
+Run from the download directory in PowerShell 7. The bridge overlay binds the web and media ports to the local machine.
+
+```powershell
+$bundle = 'classroom-media-linux-amd64.tar.gz'
+$expected = (Get-Content "$bundle.sha256" -Raw).Split(' ')[0]
+if ((Get-FileHash $bundle -Algorithm SHA256).Hash -ne $expected) { throw 'Checksum mismatch' }
+tar -xzf $bundle
+Set-Location classroom-media-linux-amd64
+Copy-Item .env.example .env
+$key = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32)).ToLowerInvariant()
+@{classroom = $key} | ConvertTo-Json -Compress | Set-Content -Encoding utf8 .env.livekit-keys.json
+docker image load -i images.tar.gz
+$env:COMPOSE_FILE = 'compose.yml;compose.media.yml;compose.package.yml;compose.bridge.yml'
+docker compose up -d --no-build --pull never --wait
+docker compose exec classroom /usr/local/bin/classroom add-teacher teacher
+```
+
+## Linux amd64
+
+Run from the download directory. The default media overlay uses Linux host networking.
 
 ```sh
 sha256sum -c classroom-media-linux-amd64.tar.gz.sha256
@@ -25,6 +46,10 @@ docker compose up -d --no-build --pull never --wait
 docker compose exec classroom /usr/local/bin/classroom add-teacher teacher
 ```
 
-Open http://127.0.0.1:3100/ on the Docker host. Create a class as the teacher, open the invitation link in a private window, enter a guest name, then start the class and try the microphone, camera and share controls. The ports and browser origin are configured in .env. After opening a new shell, export COMPOSE_FILE again before using docker compose for this package.
+## Test and stop
+
+Open `http://127.0.0.1:3100/` on the Docker host. Sign in as the teacher, create a class and open its invitation in a private browser window. Enter a guest name, start the session as the teacher, then test the microphone, camera and screen share.
+
+The web port is `CLASSROOM_HOST_PORT`. If you change it, update `CLASSROOM_ORIGIN` too. If you change `LIVEKIT_HTTP_PORT`, update `CLASSROOM_MEDIA_WS_URL` too. Set `COMPOSE_FILE` again in new shells. Use `docker compose down` to stop the stack and keep the named data volume.
 
 The preview defaults to local testing. Follow the media deployment guide for HTTPS, WSS and reachable ICE ports before testing from other devices. [Deployment guide](https://github.com/cnafateh/classroom/blob/main/docs/media.md)

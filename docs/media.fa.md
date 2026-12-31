@@ -20,7 +20,7 @@ Classroom هویت مدرس و مهمان را بررسی می‌کند و LiveK
 
 ## نصب بستهٔ آمادهٔ لینوکس amd64
 
-بستهٔ رسانه و فایل هش را از [انتشار GitHub](https://github.com/cnafateh/classroom/releases/tag/v0.2.0) دریافت کن. بسته هر دو ایمیج، فایل‌های Compose، الگوی محیط و دستورهای دوزبانه را دارد. [راهنمای نصب بسته](../packaging/INSTALL.fa.md)
+بستهٔ رسانه و فایل هش را از [انتشارهای GitHub](https://github.com/cnafateh/classroom/releases) دریافت کن. بسته هر دو ایمیج، فایل‌های Compose، الگوی محیط و راهنمای دوزبانهٔ لینوکس و تست محلی با Docker Desktop را دارد. [راهنمای نصب بسته](../packaging/INSTALL.fa.md)
 
 ## ساخت از کد روی یک میزبان لینوکس
 
