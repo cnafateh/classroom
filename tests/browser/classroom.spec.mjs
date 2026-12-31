@@ -100,7 +100,8 @@ test('teacher and guest complete a classroom session', async ({ page, browser },
   }
 
   await page.goto('/');
-  await expect(page.getByRole('link', { name: title })).toHaveAttribute('href', new URL(invite).pathname);
+  const savedClass = page.locator('#classes a[href="' + new URL(invite).pathname + '"]');
+  await expect(savedClass).toHaveAccessibleName(title);
   await page.getByRole('button', { name: 'خروج', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'ورود مدرس' })).toBeVisible();
 });

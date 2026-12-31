@@ -152,7 +152,7 @@ main:has(#live-layout:not([hidden])) { margin-block-start: .85rem; }
 .stage {
   display: grid;
   grid-template-rows: minmax(0, 1fr);
-  block-size: clamp(13rem, min(43vw, 100dvh - 18rem), 32rem);
+  block-size: clamp(13rem, min(43vw, 100dvh - 22rem), 32rem);
   border-start-start-radius: inherit;
   border-start-end-radius: inherit;
   background: radial-gradient(ellipse at 50% 25%, #222b4d, #0d1426 76%);
