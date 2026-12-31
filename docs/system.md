@@ -40,6 +40,8 @@ Ownership is evaluated per class. A teacher opening another teacher's link can e
 5. **Leave or recover.** A guest can leave independently. The teacher can remove a guest from the current lesson. Open invitations allow a removed guest to submit a new name and join again when capacity is available. With a valid membership and live generation, a reloaded page can obtain a fresh media ticket. The SDK handles reconnect attempts and the UI offers a retry after a failed connection.
 6. **End.** The teacher confirms **End for everyone**. The application closes the media room when applicable, invalidates the class's guest memberships, and clears the queue, speaker and chat. The invitation stays usable. Guests entering between lessons wait for the next start, while the class status continues to show `ended` until the next start.
 
+With media configured, the preparation and guest entry screens offer an optional camera and microphone check. Device capture starts on request, stays in the browser, and stops when the preview closes. In the live view, a shared screen takes the main stage and the teacher camera moves to an inset. The responsive layout places chat and moderation below the stage on narrow screens. Keyboard navigation follows the visible controls, and confirmation dialogs return focus to their trigger. [WCAG 2.2](https://www.w3.org/TR/WCAG22/) · [Google Meet device check](https://support.google.com/meet/answer/10409699)
+
 ```mermaid
 stateDiagram-v2
     [*] --> Waiting

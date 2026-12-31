@@ -517,6 +517,7 @@ struct View<'a> {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     people: Vec<Person<'a>>,
     speaking: bool,
+    hand_raised: bool,
     speaker: Option<u64>,
     generation: Option<&'a str>,
     media_enabled: bool,
@@ -593,6 +594,9 @@ async fn view(
         queue,
         people,
         speaking: id.is_some() && speaker == id,
+        hand_raised: id
+            .zip(live)
+            .is_some_and(|(id, live)| live.room.hand_raised(id)),
         speaker: if host { speaker.map(|id| id.0) } else { None },
         generation: if visible {
             live.and_then(|live| live.generation.as_deref())

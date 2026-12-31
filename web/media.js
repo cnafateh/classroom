@@ -39,18 +39,19 @@ export class LessonMedia {
     this.view = view;
     if (restart) {
       this.panel = document.querySelector('#lesson-media');
+      this.stage = this.panel.closest('.class-stage');
       this.panel.hidden = false;
-      this.panel.querySelector('#media-retry').onclick = () => this.connect();
-      this.panel.querySelector('#media-sound').onclick = () => {
+      this.stage.querySelector('#media-retry').onclick = () => this.connect();
+      this.stage.querySelector('#media-sound').onclick = () => {
         this.room?.startAudio().catch(() => this.report(new Error('پخش صدا فعال نشد.')));
       };
-      this.panel.querySelector('#media-audio-only').onclick = () => {
+      this.stage.querySelector('#media-audio-only').onclick = () => {
         this.audioOnly = !this.audioOnly;
         this.updateSubscriptions();
         this.render();
       };
       for (const name of Object.keys(controls)) {
-        this.panel.querySelector('#media-' + name).onclick = () => this.toggle(name);
+        this.stage.querySelector('#media-' + name).onclick = () => this.toggle(name);
       }
       this.connect();
     }
@@ -68,10 +69,16 @@ export class LessonMedia {
     this.room?.disconnect(true).catch(() => {});
     this.room = undefined;
     this.panel.hidden = true;
+    for (const button of this.stage.querySelectorAll('button[id^="media-"]')) button.hidden = true;
+    this.stage.querySelector('#media-status').textContent = '';
+    this.stage.querySelector('#media-screen-unavailable').hidden = true;
+    delete this.stage.dataset.audioOnly;
+    this.stage = undefined;
     this.panel = undefined;
     this.view = undefined;
     this.phase = 'idle';
     this.busy = undefined;
+    this.audioOnly = false;
   }
 
   async connect() {
@@ -253,28 +260,33 @@ export class LessonMedia {
     if (!this.panel) return;
     const connected = this.phase === 'connected';
     const teacher = this.view.role === 'teacher';
-    const status = this.panel.querySelector('#media-status');
+    const status = this.stage.querySelector('#media-status');
     const statusText = {
       connecting: 'در حال اتصال به صدا و تصویر…',
       connected: 'صدا و تصویر متصل است.',
       failed: 'ارتباط صدا و تصویر قطع است.',
     }[this.phase] || '';
     if (status.textContent !== statusText) status.textContent = statusText;
-    this.panel.querySelector('#media-retry').hidden = this.phase !== 'failed';
-    this.panel.querySelector('#media-sound').hidden = !connected || this.room?.canPlaybackAudio !== false;
-    const audioOnly = this.panel.querySelector('#media-audio-only');
+    this.stage.querySelector('#media-retry').hidden = this.phase !== 'failed';
+    this.stage.querySelector('#media-sound').hidden = !connected || this.room?.canPlaybackAudio !== false;
+    const audioOnly = this.stage.querySelector('#media-audio-only');
     audioOnly.hidden = !connected || teacher;
     audioOnly.setAttribute('aria-pressed', String(this.audioOnly));
+    this.stage.dataset.audioOnly = String(this.audioOnly);
     const canShare = Boolean(navigator.mediaDevices?.getDisplayMedia);
-    this.panel.querySelector('#media-screen-unavailable').hidden = !connected || !teacher || canShare;
+    this.stage.querySelector('#media-screen-unavailable').hidden = !connected || !teacher || canShare;
     for (const [name, labels] of Object.entries(controls)) {
-      const button = this.panel.querySelector('#media-' + name);
+      const button = this.stage.querySelector('#media-' + name);
       const active = Boolean(this.publication(name)?.track);
       button.hidden = name === 'microphone' ? !this.canUseMicrophone()
         : !teacher || (name === 'screen' && !canShare);
       button.disabled = !connected || Boolean(this.busy);
       const label = labels[Number(active)];
-      if (button.textContent !== label) button.textContent = label;
+      if (button.getAttribute('aria-label') !== label) {
+        button.setAttribute('aria-label', label);
+        button.title = label;
+        button.dataset.active = String(active);
+      }
     }
   }
 }

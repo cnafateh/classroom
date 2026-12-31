@@ -259,8 +259,8 @@ try {
     'No listening guest may send an RTP media track.');
   console.log(`Verified fresh microphone audio and decoded camera and screen frames at ${guests}/${guests} guests.`);
 
-  instructor.once('dialog', dialog => dialog.accept());
   await instructor.getByRole('button', { name: 'پایان برای همه' }).click();
+  await instructor.getByRole('dialog').getByRole('button', { name: 'پایان جلسه برای همه' }).click();
   await Promise.all(participants.map(page =>
     page.getByText('جلسه پایان یافت.', { exact: true }).waitFor({ timeout: 30_000 })));
 } finally {
