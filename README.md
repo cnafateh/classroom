@@ -4,6 +4,8 @@
 
 Classroom is a Persian-first, open-source prototype for running small online classes on one server. The Rust service stores teacher accounts and class links in SQLite. Students join from a browser with a display name.
 
+[MVP readiness](docs/mvp.md) · [Download the Docker media package](https://github.com/cnafateh/classroom/releases/tag/v0.2.0)
+
 ## Start with Docker
 
 Copy the environment template to `.env` (`cp .env.example .env` on Linux or `Copy-Item .env.example .env` in PowerShell). Choose a free host port and matching origin if port 3100 is in use. Then run these commands from the repository root.
